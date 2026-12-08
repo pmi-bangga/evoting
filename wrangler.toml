@@ -5,4 +5,4 @@ pages_build_output_dir = "public"
 [[d1_databases]]
 binding = "DB"
 database_name = "db-evoting-pmr"
-database_id = "ISI_DENGAN_DATABASE_ID_DARI_DASHBOARD_CLOUDFLARE"
+database_id = "3d274d54-b7d8-48c6-a878-0970ab015384"
