@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Count - Youth Conference PMR 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+          colors: {
+            pmi: { red: '#E30613', dark: '#B8000B', soft: '#FFF1F2', border: '#FECDD3' }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-[#F8F9FA] text-gray-900 min-h-screen font-sans">
+  <div class="bg-pmi-red h-2 w-full"></div>
+  <div class="max-w-5xl mx-auto p-6 sm:p-8">
+    <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-pmi-soft border border-pmi-border flex items-center justify-center shrink-0">
+          <svg class="w-7 h-7 text-pmi-red" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7V2z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 bg-pmi-red text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+              <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
+              Live Count
+            </span>
+            <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Palang Merah Remaja</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-1">
+            Perolehan Suara Youth Conference PMR 2026
+          </h1>
+        </div>
+      </div>
+
+      <div class="bg-gray-50 px-5 py-3.5 rounded-xl border border-gray-200 text-right">
+        <p class="text-xs font-semibold text-gray-500 uppercase">Partisipasi Masuk</p>
+        <p id="turnoutText" class="text-xl font-extrabold text-pmi-red mt-0.5">0 / 0 Token</p>
+      </div>
+    </div>
+
+    <div id="resultsContainer" class="space-y-4">
+      <p class="text-gray-500 text-sm">Memuat data perolehan suara...</p>
+    </div>
+
+    <p class="text-xs text-gray-400 mt-8 text-center font-medium">
+      Data diperbarui secara otomatis setiap 3 detik • Terverifikasi Sistem E-Voting PMR 2026
+    </p>
+  </div>
+
+  <script>
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    async function fetchResults() {
+      try {
+        const res = await fetch("/api/results");
+        const json = await res.json();
+        if (!json.success) return;
+
+        const { candidates, stats } = json;
+        const totalVotes = candidates.reduce((sum, c) => sum + c.total_votes, 0);
+
+        document.getElementById("turnoutText").textContent =
+          `${stats.used_tokens} / ${stats.total_tokens} Token`;
+
+        const container = document.getElementById("resultsContainer");
+        container.innerHTML = candidates
+          .map((c) => {
+            const pct = totalVotes > 0 ? ((c.total_votes / totalVotes) * 100).toFixed(1) : 0;
+            return `
+            <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs">
+              <div class="flex flex-wrap justify-between items-end gap-2 mb-3">
+                <div>
+                  <span class="inline-block bg-pmi-soft text-pmi-red border border-pmi-border text-xs font-extrabold px-2.5 py-0.5 rounded-full">
+                    NOMOR URUT ${c.number}
+                  </span>
+                  <h2 class="text-xl sm:text-2xl font-extrabold text-gray-900 mt-1.5">
+                    ${escapeHtml(c.name)}
+                    <span class="text-sm font-medium text-gray-500 ml-1">(${escapeHtml(c.school)})</span>
+                  </h2>
+                </div>
+                <div class="text-right">
+                  <span class="text-3xl font-extrabold text-gray-900">${c.total_votes}</span>
+                  <span class="text-sm font-bold text-pmi-red ml-1">suara (${pct}%)</span>
+                </div>
+              </div>
+              <div class="w-full bg-gray-100 rounded-full h-6 overflow-hidden border border-gray-200 p-0.5">
+                <div
+                  class="bg-pmi-red h-full rounded-full transition-all duration-500"
+                  style="width: ${pct}%"
+                ></div>
+              </div>
+            </div>
+          `;
+          })
+          .join("");
+      } catch (e) {
+        console.error("Gagal refresh hasil:", e);
+      }
+    }
+
+    fetchResults();
+    setInterval(fetchResults, 3000);
+  </script>
+</body>
+</html>
