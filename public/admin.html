@@ -28,7 +28,7 @@
       <div class="flex items-center gap-3 sm:gap-4 min-w-0">
         <img src="/img/logo-pmi.png" alt="Palang Merah Indonesia" class="h-9 sm:h-11 w-auto object-contain shrink-0" />
         <div class="border-l border-gray-200 pl-3 sm:pl-4 min-w-0">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-pmi-red block leading-none">PMI Kab. Purbalingga</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-pmi-red block leading-none">Panitia IT • PMI Purbalingga</span>
           <h1 class="text-sm sm:text-base font-extrabold text-gray-900 mt-1 truncate">Panel Kontrol E-Voting PMR 2026</h1>
         </div>
       </div>
@@ -387,7 +387,7 @@
             <div class="label">KODE TOKEN PEMILIH (#${i + 1})</div>
             <div class="code">${escapeHtml(tok)}</div>
             <div class="divider">--------------------------------</div>
-            <div class="url">Akses: ${escapeHtml(voteUrl)}</div>
+            <div class="url">${escapeHtml(voteUrl.replace(/^https?:\/\//, ""))}</div>
             <div class="note">1 Token = 1 Suara • Rahasia</div>
           </div>
         `
@@ -451,8 +451,9 @@
               border: 1.5px solid #000;
             }
             .url {
-              font-size: 9px;
-              word-break: break-all;
+              font-size: ${paperSize === "80mm" ? "10px" : "8.5px"};
+              font-weight: bold;
+              white-space: nowrap;
               margin-top: 3px;
             }
             .note {
@@ -618,3 +619,4 @@
   </script>
 </body>
 </html>
+Analyzing
