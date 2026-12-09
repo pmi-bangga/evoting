@@ -267,11 +267,11 @@
     // ==================== WEB BLUETOOTH ESC/POS (58mm) ====================
     function sortCharacteristicsByPriority(chars) {
       const preferredUuids = [
-        "00002af1-0000-1000-8000-00805f9b34fb", // Standar ESC/POS Print Data (18f0)
-        "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f", // Standard Thermal Printer Write
-        "49535343-8841-43f4-a8d4-ecbe34729bb3", // ISSC / Microchip Transparent UART TX
-        "0000ff02-0000-1000-8000-00805f9b34fb", // Generic Chinese Thermal Write
-        "0000ffe1-0000-1000-8000-00805f9b34fb"  // HM-10 / Serial BLE TX
+        "00002af1-0000-1000-8000-00805f9b34fb",
+        "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f",
+        "49535343-8841-43f4-a8d4-ecbe34729bb3",
+        "0000ff02-0000-1000-8000-00805f9b34fb",
+        "0000ffe1-0000-1000-8000-00805f9b34fb"
       ];
       return chars.sort((a, b) => {
         const idxA = preferredUuids.indexOf(a.uuid.toLowerCase());
@@ -294,9 +294,7 @@
               found.push(char);
             }
           }
-        } catch (e) {
-          // Lewati service sistem yang terkunci
-        }
+        } catch (e) {}
       }
       return sortCharacteristicsByPriority(found);
     }
@@ -371,8 +369,7 @@
       const chunks = [];
 
       const pushBytes = (...bytes) => chunks.push(new Uint8Array(bytes));
-      const pushText = (str) => chunks.push(encoder.encode(str + "
-"));
+      const pushText = (str) => chunks.push(encoder.encode(str + "\n"));
 
       // Init & Center align
       pushBytes(ESC, 0x40);
@@ -453,7 +450,6 @@
         if (!btCharacteristics.length) return false;
       }
 
-      // Kirim ke semua channel write yang tersedia (maks 3) agar printhead pasti menerima perintah ESC/POS
       const targets = btCharacteristics.slice(0, 3);
       let anySuccess = false;
       let lastError = null;
@@ -614,7 +610,7 @@
                       Edit
                     </button>
                     <button
-                      onclick="deleteCandidate(${c.id}, '${escapeHtml(c.name).replace(/'/g, "\'")}')"
+                      onclick="deleteCandidate(${c.id}, '${escapeHtml(c.name).replace(/'/g, "\\'")}')"
                       class="text-xs bg-pmi-soft hover:bg-red-100 text-pmi-red font-bold px-2.5 py-1 rounded-lg border border-pmi-border"
                     >
                       Hapus
@@ -887,8 +883,7 @@
         rows.push(`${idx + 1},${t.token},${t.is_used ? "Terpakai" : "Belum"},${t.used_at || ""}`);
       });
 
-      const blob = new Blob([rows.join("
-")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
