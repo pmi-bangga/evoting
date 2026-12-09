@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pratinjau Live Count & Klasemen - Youth Conference PMR 2026</title>
+  <title>Live Count & Klasemen - Youth Conference PMR 2026</title>
+  <link rel="icon" type="image/x-icon" href="/img/favicon.ico" />
+  <link rel="apple-touch-icon" href="/img/logo-pmi.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
@@ -30,58 +32,54 @@
     .champion-glow {
       box-shadow: 0 12px 32px -8px rgba(245, 158, 11, 0.35), 0 0 0 2px rgba(245, 158, 11, 0.5);
     }
-    @keyframes pulsePop {
-      0% { transform: scale(1); }
-      50% { transform: scale(1.03); }
-      100% { transform: scale(1); }
-    }
-    .vote-pop {
-      animation: pulsePop 0.35s ease-out;
-    }
   </style>
 </head>
-<body class="bg-[#F8F9FA] text-gray-900 min-h-screen font-sans antialiased pb-24">
-  <!-- Garis Aksen Atas PMI -->
+<body class="bg-[#F8F9FA] text-gray-900 min-h-screen font-sans antialiased">
   <div class="bg-pmi-red h-2 w-full"></div>
 
-  <div id="previewWrapper" class="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 transition-all duration-300">
+  <div class="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
     <!-- Header Utama -->
-    <div class="bg-white p-4 sm:p-6 rounded-2xl border border-gray-200 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
-      <div class="flex items-center gap-3.5 sm:gap-5 min-w-0">
-        <!-- Lambang Palang Merah Indonesia SVG -->
-        <div class="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-pmi-soft border border-pmi-border flex items-center justify-center shrink-0">
-          <svg class="w-7 h-7 sm:w-9 sm:h-9 text-pmi-red" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7V2z" />
-          </svg>
-        </div>
-        <div class="border-l border-gray-200 pl-3.5 sm:pl-5 min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <span id="liveBadge" class="inline-flex items-center gap-1.5 bg-pmi-red text-white text-[10px] sm:text-[11px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-              <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
-              Live Klasemen
+    <div class="bg-white p-4 sm:p-5 lg:px-6 rounded-2xl border border-gray-200 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
+      <!-- Kiri: Logo PMI + Judul Acara + Badge Live Klasemen -->
+      <div class="flex items-center justify-between lg:justify-start gap-3.5 sm:gap-4 min-w-0">
+        <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+          <img
+            src="/img/logo-pmi.png"
+            onerror="this.style.display='none'"
+            alt="Palang Merah Indonesia"
+            class="h-11 sm:h-12 w-auto object-contain shrink-0"
+          />
+          <div class="border-l border-gray-200 pl-3 sm:pl-4 min-w-0">
+            <span class="text-[11px] sm:text-xs font-extrabold text-pmi-red uppercase tracking-wider block leading-none">
+              E-Voting • PMI Kabupaten Purbalingga
             </span>
-            <span class="text-[11px] sm:text-xs font-bold text-gray-500 uppercase tracking-wider">PMI Kab. Purbalingga</span>
+            <h1 class="text-base sm:text-xl lg:text-2xl font-black text-gray-900 mt-1 truncate">
+              Youth Conference PMR 2026
+            </h1>
           </div>
-          <h1 class="text-lg sm:text-2xl lg:text-3xl font-extrabold text-gray-900 mt-1 truncate">
-            Youth Conference PMR 2026
-          </h1>
         </div>
+
+        <span id="liveBadge" class="inline-flex items-center gap-1.5 bg-pmi-soft text-pmi-red border border-pmi-border text-[10px] sm:text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider shrink-0">
+          <span class="w-2 h-2 rounded-full bg-pmi-red animate-ping"></span>
+          <span>Live Klasemen</span>
+        </span>
       </div>
 
-      <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3">
-        <div class="flex-1 sm:flex-initial bg-gray-50 px-4 py-2.5 rounded-xl border border-gray-200 flex sm:block items-center justify-between sm:text-right">
-          <p class="text-[10px] sm:text-[11px] font-bold text-gray-500 uppercase">Suara Masuk</p>
-          <div class="text-right">
-            <p id="turnoutText" class="text-base sm:text-lg font-extrabold text-pmi-red leading-tight">148 / 200 Token</p>
-            <p id="turnoutPct" class="text-[11px] font-semibold text-gray-500">74.0% partisipasi</p>
+      <!-- Kanan: Suara Masuk & Tombol Umumkan Juara -->
+      <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 shrink-0">
+        <div class="flex-1 sm:flex-initial bg-gray-50 px-4 py-2.5 rounded-xl border border-gray-200">
+          <div class="flex items-baseline justify-between sm:justify-start gap-1.5">
+            <span class="text-xs font-bold text-gray-600">Suara Masuk:</span>
+            <span id="turnoutText" class="text-sm sm:text-base font-black text-gray-900">0 / 0 Token</span>
           </div>
+          <p id="turnoutPct" class="text-[11px] font-semibold text-gray-500 mt-0.5">(0.0% partisipasi)</p>
         </div>
 
         <button
           type="button"
           id="celebrateBtn"
           onclick="toggleChampionMode()"
-          class="bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-gray-950 font-extrabold text-xs sm:text-sm px-4 py-3 rounded-xl shadow-xs transition shrink-0 flex items-center gap-1.5 cursor-pointer"
+          class="bg-white hover:bg-amber-50 text-gray-900 border-2 border-amber-400 font-extrabold text-xs sm:text-sm px-4 py-3 rounded-xl shadow-xs transition shrink-0 flex items-center gap-1.5"
           title="Klik saat hasil akhir ditetapkan untuk merayakan pemenang"
         >
           <span>🎉</span>
@@ -100,11 +98,13 @@
 
     <!-- Podium Top 3 -->
     <div id="podiumSection" class="mb-6">
-      <div id="podiumContainer" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end"></div>
+      <div id="podiumContainer" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+        <p class="text-gray-500 text-sm col-span-full text-center py-8">Memuat klasemen perolehan suara...</p>
+      </div>
     </div>
 
     <!-- Peringkat Lanjutan (#4 dst) -->
-    <div id="runnerUpSection" class="space-y-3">
+    <div id="runnerUpSection" class="hidden space-y-3">
       <div class="flex items-center justify-between px-1">
         <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Peringkat Berikutnya</h3>
         <span class="text-xs text-gray-400">Diurutkan berdasarkan suara terbanyak</span>
@@ -117,85 +117,9 @@
     </p>
   </div>
 
-  <!-- Toolbar Simulasi Pratinjau Melayang -->
-  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-2xl bg-gray-900/95 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-xl border border-gray-700 flex flex-wrap items-center justify-between gap-2.5">
-    <div class="flex items-center gap-2">
-      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-      <span class="text-xs font-bold text-gray-200">Simulasi Pratinjau:</span>
-      <span id="simToast" class="text-[11px] font-semibold text-amber-300 hidden sm:inline">Siap diuji</span>
-    </div>
-    <div class="flex items-center gap-2 ml-auto">
-      <button
-        type="button"
-        onclick="simulateIncomingVote()"
-        class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3 py-2 rounded-xl transition cursor-pointer"
-      >
-        +1 Suara Masuk
-      </button>
-      <button
-        type="button"
-        onclick="toggleViewportPreview()"
-        id="viewportBtn"
-        class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-600 text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer hidden md:inline-flex"
-      >
-        📱 Mode HP
-      </button>
-      <button
-        type="button"
-        onclick="resetSimulation()"
-        class="bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-600 text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer"
-      >
-        Reset
-      </button>
-    </div>
-  </div>
-
   <script>
-    // Data Simulasi Kandidat PMR Wira Kabupaten Purbalingga
-    const INITIAL_CANDIDATES = [
-      {
-        id: 1,
-        number: 2,
-        name: "Naufal Rizky Pratama",
-        school: "PMR Wira SMAN 1 Purbalingga",
-        initials: "NR",
-        avatarBg: "bg-amber-100 text-amber-900",
-        total_votes: 54
-      },
-      {
-        id: 2,
-        number: 1,
-        name: "Alya Putri Ramadhani",
-        school: "PMR Wira SMAN 2 Purbalingga",
-        initials: "AP",
-        avatarBg: "bg-slate-200 text-slate-800",
-        total_votes: 49
-      },
-      {
-        id: 3,
-        number: 4,
-        name: "Dimas Arya Saputra",
-        school: "PMR Wira SMKN 1 Purbalingga",
-        initials: "DA",
-        avatarBg: "bg-orange-100 text-orange-900",
-        total_votes: 28
-      },
-      {
-        id: 4,
-        number: 3,
-        name: "Zahra Khairunnisa",
-        school: "PMR Wira MAN Purbalingga",
-        initials: "ZK",
-        avatarBg: "bg-rose-100 text-rose-900",
-        total_votes: 17
-      }
-    ];
-
-    let candidates = JSON.parse(JSON.stringify(INITIAL_CANDIDATES));
-    const TOTAL_TOKENS = 200;
     let isChampionMode = false;
-    let isMobileMode = false;
-    let lastUpdatedId = null;
+    let lastTopCandidateName = "";
 
     function escapeHtml(str) {
       return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -204,7 +128,7 @@
     function launchConfetti() {
       if (typeof confetti !== "function") return;
       confetti({
-        particleCount: 95,
+        particleCount: 90,
         spread: 75,
         origin: { y: 0.6 },
         colors: ["#E30613", "#F59E0B", "#FACC15", "#10B981", "#FFFFFF"]
@@ -233,64 +157,27 @@
 
       if (isChampionMode) {
         banner.classList.remove("hidden");
+        if (lastTopCandidateName) {
+          document.getElementById("championBannerTitle").textContent =
+            `Selamat Kepada ${lastTopCandidateName}!`;
+        }
         btnText.textContent = "Kembali ke Live";
         liveBadge.innerHTML = `<span>🏆</span><span>Hasil Final</span>`;
         launchConfetti();
       } else {
         banner.classList.add("hidden");
         btnText.textContent = "Umumkan Juara";
-        liveBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span><span>Live Klasemen</span>`;
+        liveBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-pmi-red animate-ping"></span><span>Live Klasemen</span>`;
       }
-      renderResults();
-    }
-
-    function toggleViewportPreview() {
-      isMobileMode = !isMobileMode;
-      const wrapper = document.getElementById("previewWrapper");
-      const btn = document.getElementById("viewportBtn");
-      if (isMobileMode) {
-        wrapper.className = "max-w-sm mx-auto p-3 border-x-4 border-gray-300 bg-[#F8F9FA] min-h-screen transition-all duration-300";
-        btn.textContent = "🖥️ Mode Proyektor";
-      } else {
-        wrapper.className = "max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 transition-all duration-300";
-        btn.textContent = "📱 Mode HP";
-      }
-      renderResults();
-    }
-
-    function simulateIncomingVote() {
-      const totalUsed = candidates.reduce((s, c) => s + c.total_votes, 0);
-      if (totalUsed >= TOTAL_TOKENS) {
-        document.getElementById("simToast").textContent = "Semua 200 token sudah masuk!";
-        return;
-      }
-
-      // Beri peluang sedikit lebih besar ke peringkat 2 agar user bisa melihat aksi salip-menyalip podium
-      const sorted = [...candidates].sort((a, b) => b.total_votes - a.total_votes);
-      const pick = Math.random() < 0.45 && sorted[1] ? sorted[1] : candidates[Math.floor(Math.random() * candidates.length)];
-
-      pick.total_votes += 1;
-      lastUpdatedId = pick.id;
-      document.getElementById("simToast").textContent = `+1 suara untuk No. ${pick.number} (${pick.name.split(" ")[0]})`;
-      renderResults();
-    }
-
-    function resetSimulation() {
-      candidates = JSON.parse(JSON.stringify(INITIAL_CANDIDATES));
-      lastUpdatedId = null;
-      if (isChampionMode) toggleChampionMode();
-      document.getElementById("simToast").textContent = "Data simulasi direset";
-      renderResults();
+      fetchResults();
     }
 
     function renderPodiumCard(c, rank, totalVotes) {
       const pct = totalVotes > 0 ? ((c.total_votes / totalVotes) * 100).toFixed(1) : "0.0";
       const hasVotes = c.total_votes > 0;
-      const popClass = c.id === lastUpdatedId ? "vote-pop" : "";
 
-      const desktopOrderClass = isMobileMode
-        ? ""
-        : rank === 1 ? "md:order-2" : rank === 2 ? "md:order-1" : "md:order-3";
+      const desktopOrderClass =
+        rank === 1 ? "md:order-2" : rank === 2 ? "md:order-1" : "md:order-3";
 
       const rankConfig = {
         1: {
@@ -299,9 +186,9 @@
             ? "border-amber-400 bg-gradient-to-b from-amber-50/70 via-white to-white champion-glow"
             : "border-gray-200 bg-white",
           medal: "👑",
-          label: isChampionMode ? "JUARA 1 • TERPILIH" : "PERINGKAT #1 • UNGGUL",
-          avatarSize: "w-20 h-20 sm:w-24 sm:h-24 ring-4 ring-amber-400 text-2xl",
-          pedestalHeight: isMobileMode ? "" : "md:min-h-[315px]",
+          label: isChampionMode ? "JUARA 1 • TERPILIH" : "JUARA 1 • UNGGUL",
+          avatarSize: "w-24 h-24 sm:w-28 sm:h-28 ring-4 ring-amber-400",
+          pedestalHeight: "md:min-h-[320px]",
           barColor: "bg-gradient-to-r from-amber-500 to-yellow-400",
           pctTextColor: "text-amber-600"
         },
@@ -310,8 +197,8 @@
           cardBorder: "border-slate-300 bg-gradient-to-b from-slate-50/80 via-white to-white",
           medal: "🥈",
           label: "PERINGKAT #2",
-          avatarSize: "w-16 h-16 sm:w-20 sm:h-20 ring-4 ring-slate-300 text-xl",
-          pedestalHeight: isMobileMode ? "" : "md:min-h-[280px]",
+          avatarSize: "w-20 h-20 sm:w-24 sm:h-24 ring-4 ring-slate-300",
+          pedestalHeight: "md:min-h-[285px]",
           barColor: "bg-slate-500",
           pctTextColor: "text-slate-700"
         },
@@ -320,31 +207,33 @@
           cardBorder: "border-orange-200 bg-gradient-to-b from-orange-50/60 via-white to-white",
           medal: "🥉",
           label: "PERINGKAT #3",
-          avatarSize: "w-16 h-16 sm:w-20 sm:h-20 ring-4 ring-orange-200 text-xl",
-          pedestalHeight: isMobileMode ? "" : "md:min-h-[255px]",
+          avatarSize: "w-20 h-20 sm:w-24 sm:h-24 ring-4 ring-orange-200",
+          pedestalHeight: "md:min-h-[265px]",
           barColor: "bg-orange-500",
           pctTextColor: "text-orange-700"
         }
       }[rank];
 
+      const photoHtml = c.photo_url
+        ? `<img src="${escapeHtml(c.photo_url)}" alt="${escapeHtml(c.name)}" class="${rankConfig.avatarSize} rounded-full object-cover mx-auto bg-white" />`
+        : `<div class="${rankConfig.avatarSize} rounded-full bg-pmi-soft text-pmi-red flex items-center justify-center mx-auto text-2xl font-black">#${c.number}</div>`;
+
       return `
-        <div class="${desktopOrderClass} ${rankConfig.cardBorder} ${rankConfig.pedestalHeight} ${popClass} rounded-2xl border-2 p-5 sm:p-6 shadow-xs flex flex-col justify-between text-center transition-all duration-300">
+        <div class="${desktopOrderClass} ${rankConfig.cardBorder} ${rankConfig.pedestalHeight} rounded-2xl border-2 p-5 sm:p-6 shadow-xs flex flex-col justify-between text-center transition-all duration-300">
           <div>
-            <div class="inline-flex items-center gap-1.5 ${rankConfig.badgeBg} text-[11px] font-black px-3 py-1 rounded-full uppercase tracking-wider mb-3">
+            <div class="inline-flex items-center gap-1.5 ${rankConfig.badgeBg} text-[11px] font-black px-3.5 py-1 rounded-full uppercase tracking-wider mb-3.5">
               <span class="${rank === 1 && hasVotes ? 'float-crown inline-block' : ''}">${rankConfig.medal}</span>
               <span>${rankConfig.label}</span>
             </div>
 
             <div class="relative inline-block my-1">
-              <div class="${rankConfig.avatarSize} ${c.avatarBg} rounded-full font-black flex items-center justify-center mx-auto select-none">
-                ${escapeHtml(c.initials)}
-              </div>
-              <span class="absolute -bottom-1 -right-1 bg-gray-900 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-full border-2 border-white">
+              ${photoHtml}
+              <span class="absolute -bottom-1 -right-1 bg-gray-900 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border-2 border-white">
                 No. ${c.number}
               </span>
             </div>
 
-            <h2 class="text-lg sm:text-xl font-extrabold text-gray-900 mt-3 leading-snug">
+            <h2 class="text-lg sm:text-xl font-black uppercase text-gray-900 mt-3.5 leading-snug">
               ${escapeHtml(c.name)}
             </h2>
             <p class="text-xs font-semibold text-gray-500 mt-0.5">
@@ -353,14 +242,14 @@
           </div>
 
           <div class="mt-4 pt-3.5 border-t border-gray-100">
-            <div class="flex items-baseline justify-center gap-1.5 mb-2">
-              <span class="text-3xl sm:text-4xl font-black text-gray-900">${c.total_votes}</span>
-              <span class="text-xs font-bold text-gray-500">suara</span>
-              <span class="text-sm font-extrabold ${rankConfig.pctTextColor} ml-1">(${pct}%)</span>
+            <div class="flex items-baseline justify-center gap-1.5 mb-2.5">
+              <span class="text-2xl sm:text-3xl font-black text-gray-900">${c.total_votes}</span>
+              <span class="text-xs font-bold text-gray-600">suara</span>
+              <span class="text-sm font-extrabold ${rankConfig.pctTextColor}">(${pct}%)</span>
             </div>
-            <div class="w-full bg-gray-100 rounded-full h-3.5 overflow-hidden border border-gray-200 p-0.5">
+            <div class="w-full bg-gray-100 rounded-full h-3 overflow-hidden border border-gray-200 p-0.5">
               <div
-                class="${rankConfig.barColor} h-full rounded-full transition-all duration-500"
+                class="${rankConfig.barColor} h-full rounded-full transition-all duration-700"
                 style="width: ${pct}%"
               ></div>
             </div>
@@ -369,84 +258,114 @@
       `;
     }
 
-    function renderResults() {
-      const totalVotes = candidates.reduce((sum, c) => sum + c.total_votes, 0);
-      const turnoutPct = ((totalVotes / TOTAL_TOKENS) * 100).toFixed(1);
+    async function fetchResults() {
+      try {
+        const res = await fetch("/api/results");
+        const json = await res.json();
+        if (!json.success) return;
 
-      document.getElementById("turnoutText").textContent = `${totalVotes} / ${TOTAL_TOKENS} Token`;
-      document.getElementById("turnoutPct").textContent = `${turnoutPct}% partisipasi`;
+        const candidates = json.candidates || [];
+        const stats = json.stats || {};
 
-      const ranked = [...candidates].sort((a, b) => {
-        if (b.total_votes !== a.total_votes) return b.total_votes - a.total_votes;
-        return a.number - b.number;
-      });
+        // Ambil total suara & token secara akurat dari API dengan fallback aman
+        const totalVotes = candidates.reduce((sum, c) => sum + Number(c.total_votes || 0), 0);
+        const usedTokens = Number(stats.used_tokens ?? stats.used ?? totalVotes);
+        const totalTokens = Number(stats.total_tokens ?? stats.total ?? usedTokens);
+        const turnoutPct = totalTokens > 0
+          ? ((usedTokens / totalTokens) * 100).toFixed(1)
+          : "0.0";
 
-      if (isChampionMode && ranked[0]) {
-        document.getElementById("championBannerTitle").textContent =
-          `Selamat Kepada ${ranked[0].name}!`;
-      }
+        document.getElementById("turnoutText").textContent =
+          `${usedTokens} / ${totalTokens} Token`;
+        document.getElementById("turnoutPct").textContent =
+          `(${turnoutPct}% partisipasi)`;
 
-      const podiumContainer = document.getElementById("podiumContainer");
-      podiumContainer.className = isMobileMode
-        ? "grid grid-cols-1 gap-4"
-        : "grid grid-cols-1 md:grid-cols-3 gap-4 items-end";
+        const podiumContainer = document.getElementById("podiumContainer");
+        const runnerUpSection = document.getElementById("runnerUpSection");
+        const runnerUpContainer = document.getElementById("runnerUpContainer");
 
-      const topThree = ranked.slice(0, 3);
-      const others = ranked.slice(3);
+        if (candidates.length === 0) {
+          podiumContainer.innerHTML = `<p class="text-gray-500 text-sm col-span-full bg-white p-6 rounded-2xl border text-center">Belum ada kandidat terdaftar.</p>`;
+          runnerUpSection.classList.add("hidden");
+          return;
+        }
 
-      podiumContainer.innerHTML = topThree
-        .map((c, idx) => renderPodiumCard(c, idx + 1, totalVotes))
-        .join("");
+        const ranked = [...candidates].sort((a, b) => {
+          if (Number(b.total_votes) !== Number(a.total_votes)) {
+            return Number(b.total_votes) - Number(a.total_votes);
+          }
+          return Number(a.number) - Number(b.number);
+        });
 
-      const runnerUpSection = document.getElementById("runnerUpSection");
-      const runnerUpContainer = document.getElementById("runnerUpContainer");
-      runnerUpContainer.className = isMobileMode
-        ? "grid grid-cols-1 gap-3.5"
-        : "grid grid-cols-1 lg:grid-cols-2 gap-3.5";
+        lastTopCandidateName = ranked[0]?.name || "";
+        if (isChampionMode && lastTopCandidateName) {
+          document.getElementById("championBannerTitle").textContent =
+            `Selamat Kepada ${lastTopCandidateName}!`;
+        }
 
-      if (others.length > 0) {
-        runnerUpSection.classList.remove("hidden");
-        runnerUpContainer.innerHTML = others
-          .map((c, idx) => {
-            const rank = idx + 4;
-            const pct = totalVotes > 0 ? ((c.total_votes / totalVotes) * 100).toFixed(1) : "0.0";
-            const popClass = c.id === lastUpdatedId ? "vote-pop" : "";
-            return `
-            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-xs ${popClass}">
-              <div class="flex items-center justify-between gap-3 mb-2.5">
-                <div class="flex items-center gap-3 min-w-0">
-                  <span class="w-7 h-7 rounded-full bg-gray-100 text-gray-700 font-extrabold text-xs inline-flex items-center justify-center shrink-0">
-                    #${rank}
-                  </span>
-                  <div class="w-10 h-10 rounded-full ${c.avatarBg} font-extrabold text-xs flex items-center justify-center shrink-0">
-                    ${escapeHtml(c.initials)}
-                  </div>
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-1.5">
-                      <span class="text-[10px] font-extrabold text-pmi-red bg-pmi-soft px-2 py-0.5 rounded-full">No. ${c.number}</span>
-                      <h4 class="font-extrabold text-sm text-gray-900 truncate">${escapeHtml(c.name)}</h4>
-                    </div>
-                    <p class="text-xs text-gray-500 truncate">${escapeHtml(c.school)}</p>
-                  </div>
-                </div>
-                <div class="text-right shrink-0">
-                  <span class="text-lg font-extrabold text-gray-900">${c.total_votes}</span>
-                  <span class="text-xs font-bold text-pmi-red ml-0.5">(${pct}%)</span>
-                </div>
-              </div>
-              <div class="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
-                <div class="bg-pmi-red h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
-              </div>
-            </div>
-          `;
-          })
+        const topThree = ranked.slice(0, 3);
+        const others = ranked.slice(3);
+
+        if (topThree.length === 1) {
+          podiumContainer.className = "max-w-md mx-auto";
+        } else if (topThree.length === 2) {
+          podiumContainer.className = "grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mx-auto items-end";
+        } else {
+          podiumContainer.className = "grid grid-cols-1 md:grid-cols-3 gap-4 items-end";
+        }
+
+        podiumContainer.innerHTML = topThree
+          .map((c, idx) => renderPodiumCard(c, idx + 1, totalVotes))
           .join("");
-      } else {
-        runnerUpSection.classList.add("hidden");
+
+        if (others.length > 0) {
+          runnerUpSection.classList.remove("hidden");
+          runnerUpContainer.innerHTML = others
+            .map((c, idx) => {
+              const rank = idx + 4;
+              const pct = totalVotes > 0 ? ((Number(c.total_votes) / totalVotes) * 100).toFixed(1) : "0.0";
+              const photoHtml = c.photo_url
+                ? `<img src="${escapeHtml(c.photo_url)}" alt="${escapeHtml(c.name)}" class="w-11 h-11 rounded-full object-cover border border-gray-200 shrink-0" />`
+                : "";
+
+              return `
+              <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
+                <div class="flex items-center justify-between gap-3 mb-2.5">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-7 h-7 rounded-full bg-gray-100 text-gray-700 font-extrabold text-xs inline-flex items-center justify-center shrink-0">
+                      #${rank}
+                    </span>
+                    ${photoHtml}
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-[10px] font-extrabold text-pmi-red bg-pmi-soft px-2 py-0.5 rounded-full">No. ${c.number}</span>
+                        <h4 class="font-extrabold text-sm text-gray-900 truncate">${escapeHtml(c.name)}</h4>
+                      </div>
+                      <p class="text-xs text-gray-500 truncate">${escapeHtml(c.school)}</p>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="text-lg font-extrabold text-gray-900">${c.total_votes}</span>
+                    <span class="text-xs font-bold text-pmi-red ml-0.5">(${pct}%)</span>
+                  </div>
+                </div>
+                <div class="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
+                  <div class="bg-pmi-red h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            `;
+            })
+            .join("");
+        } else {
+          runnerUpSection.classList.add("hidden");
+        }
+      } catch (e) {
+        console.error("Gagal refresh hasil:", e);
       }
     }
 
-    renderResults();
+    fetchResults();
+    setInterval(fetchResults, 3000);
   </script>
 </body>
 </html>
