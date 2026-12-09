@@ -4,7 +4,6 @@ function isAuthorized(request, env) {
   return env.ADMIN_PASSWORD && authHeader === expected;
 }
 
-// Generator kode acak aman bebas karakter ambigu (tanpa 0, O, 1, I, L)
 function createRandomToken(prefix = "PMR-", length = 6) {
   const charset = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
   const bytes = new Uint8Array(length);
@@ -16,7 +15,6 @@ function createRandomToken(prefix = "PMR-", length = 6) {
   return prefix + code;
 }
 
-// GET: Ambil status sesi, statistik, daftar kandidat, dan status token
 export async function onRequestGet({ request, env }) {
   if (!isAuthorized(request, env)) {
     return Response.json({ success: false, message: "Password admin salah." }, { status: 401 });
@@ -72,7 +70,6 @@ export async function onRequestGet({ request, env }) {
   }
 }
 
-// POST: Kontrol sesi voting, kelola kandidat, & generate token
 export async function onRequestPost({ request, env }) {
   if (!isAuthorized(request, env)) {
     return Response.json({ success: false, message: "Password admin salah." }, { status: 401 });
@@ -82,7 +79,6 @@ export async function onRequestPost({ request, env }) {
     const body = await request.json();
     const action = body.action || "toggle_voting";
 
-    // Aksi 1: Buka / Tutup Sesi Voting
     if (action === "toggle_voting") {
       const newValue = body.voting_open ? "1" : "0";
       await env.DB.prepare(
@@ -95,7 +91,6 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    // Aksi 2: Tambah Kandidat Baru
     if (action === "add_candidate") {
       const number = Number(body.number);
       const name = (body.name || "").trim();
@@ -110,6 +105,17 @@ export async function onRequestPost({ request, env }) {
         );
       }
 
+      const dupCheck = await env.DB.prepare(
+        "SELECT id FROM candidates WHERE number = ?"
+      ).bind(number).first();
+
+      if (dupCheck) {
+        return Response.json(
+          { success: false, message: `Nomor urut ${number} sudah digunakan kandidat lain.` },
+          { status: 409 }
+        );
+      }
+
       await env.DB.prepare(
         "INSERT INTO candidates (number, name, school, vision, photo_url) VALUES (?, ?, ?, ?, ?)"
       ).bind(number, name, school, vision, photoUrl).run();
@@ -117,7 +123,39 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ success: true, message: `Kandidat No. ${number} (${name}) berhasil ditambahkan.` });
     }
 
-    // Aksi 3: Hapus Kandidat
+    if (action === "edit_candidate") {
+      const id = Number(body.id);
+      const number = Number(body.number);
+      const name = (body.name || "").trim();
+      const school = (body.school || "").trim();
+      const vision = (body.vision || "").trim();
+      const photoUrl = (body.photo_url || "").trim() || `https://placehold.co/300x300/E30613/ffffff?text=Calon+${number}`;
+
+      if (!id || !number || !name || !school || !vision) {
+        return Response.json(
+          { success: false, message: "ID, nomor urut, nama, asal sekolah, dan visi wajib diisi." },
+          { status: 400 }
+        );
+      }
+
+      const dupCheck = await env.DB.prepare(
+        "SELECT id FROM candidates WHERE number = ? AND id != ?"
+      ).bind(number, id).first();
+
+      if (dupCheck) {
+        return Response.json(
+          { success: false, message: `Nomor urut ${number} sudah dipakai oleh kandidat lain.` },
+          { status: 409 }
+        );
+      }
+
+      await env.DB.prepare(
+        "UPDATE candidates SET number = ?, name = ?, school = ?, vision = ?, photo_url = ? WHERE id = ?"
+      ).bind(number, name, school, vision, photoUrl, id).run();
+
+      return Response.json({ success: true, message: `Data kandidat No. ${number} (${name}) berhasil diperbarui.` });
+    }
+
     if (action === "delete_candidate") {
       const id = Number(body.id);
       if (!id) {
@@ -139,7 +177,6 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ success: true, message: "Kandidat berhasil dihapus." });
     }
 
-    // Aksi 4: Generate Token Massal (Chunking per 100 baris agar aman batas D1)
     if (action === "generate_tokens") {
       const count = Math.min(Math.max(Number(body.count) || 50, 1), 1000);
       const prefix = (body.prefix || "PMR-").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
@@ -166,7 +203,6 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    // Aksi 5: Reset Suara & Token
     if (action === "reset_data") {
       await env.DB.batch([
         env.DB.prepare("DELETE FROM votes"),
