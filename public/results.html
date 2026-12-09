@@ -120,9 +120,44 @@
   <script>
     let isChampionMode = false;
     let lastTopCandidateName = "";
+    let candidatePhotoCache = {};
 
     function escapeHtml(str) {
       return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function getFallbackAvatar(name, number) {
+      const label = encodeURIComponent(name || `No ${number}`);
+      return `https://ui-avatars.com/api/?name=${label}&background=FFF1F2&color=E30613&bold=true&size=256`;
+    }
+
+    function resolveCandidatePhoto(c) {
+      const directUrl = c.photo_url || c.photo || c.image_url;
+      if (directUrl && String(directUrl).trim() !== "") {
+        return String(directUrl).trim();
+      }
+      const cached = candidatePhotoCache[c.id] || candidatePhotoCache[`num_${c.number}`];
+      if (cached && String(cached).trim() !== "") {
+        return String(cached).trim();
+      }
+      return getFallbackAvatar(c.name, c.number);
+    }
+
+    async function loadCandidatePhotos() {
+      try {
+        const res = await fetch("/api/candidates");
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data)) {
+          json.data.forEach((item) => {
+            if (item.photo_url) {
+              candidatePhotoCache[item.id] = item.photo_url;
+              candidatePhotoCache[`num_${item.number}`] = item.photo_url;
+            }
+          });
+        }
+      } catch (e) {
+        console.warn("Gagal memuat cache foto kandidat:", e);
+      }
     }
 
     function launchConfetti() {
@@ -175,6 +210,8 @@
     function renderPodiumCard(c, rank, totalVotes) {
       const pct = totalVotes > 0 ? ((c.total_votes / totalVotes) * 100).toFixed(1) : "0.0";
       const hasVotes = c.total_votes > 0;
+      const photoUrl = resolveCandidatePhoto(c);
+      const fallbackUrl = getFallbackAvatar(c.name, c.number);
 
       const desktopOrderClass =
         rank === 1 ? "md:order-2" : rank === 2 ? "md:order-1" : "md:order-3";
@@ -214,10 +251,6 @@
         }
       }[rank];
 
-      const photoHtml = c.photo_url
-        ? `<img src="${escapeHtml(c.photo_url)}" alt="${escapeHtml(c.name)}" class="${rankConfig.avatarSize} rounded-full object-cover mx-auto bg-white" />`
-        : `<div class="${rankConfig.avatarSize} rounded-full bg-pmi-soft text-pmi-red flex items-center justify-center mx-auto text-2xl font-black">#${c.number}</div>`;
-
       return `
         <div class="${desktopOrderClass} ${rankConfig.cardBorder} ${rankConfig.pedestalHeight} rounded-2xl border-2 p-5 sm:p-6 shadow-xs flex flex-col justify-between text-center transition-all duration-300">
           <div>
@@ -227,7 +260,12 @@
             </div>
 
             <div class="relative inline-block my-1">
-              ${photoHtml}
+              <img
+                src="${escapeHtml(photoUrl)}"
+                onerror="this.onerror=null;this.src='${escapeHtml(fallbackUrl)}'"
+                alt="${escapeHtml(c.name)}"
+                class="${rankConfig.avatarSize} rounded-full object-cover mx-auto bg-white"
+              />
               <span class="absolute -bottom-1 -right-1 bg-gray-900 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border-2 border-white">
                 No. ${c.number}
               </span>
@@ -260,6 +298,10 @@
 
     async function fetchResults() {
       try {
+        if (Object.keys(candidatePhotoCache).length === 0) {
+          await loadCandidatePhotos();
+        }
+
         const res = await fetch("/api/results");
         const json = await res.json();
         if (!json.success) return;
@@ -267,7 +309,6 @@
         const candidates = json.candidates || [];
         const stats = json.stats || {};
 
-        // Ambil total suara & token secara akurat dari API dengan fallback aman
         const totalVotes = candidates.reduce((sum, c) => sum + Number(c.total_votes || 0), 0);
         const usedTokens = Number(stats.used_tokens ?? stats.used ?? totalVotes);
         const totalTokens = Number(stats.total_tokens ?? stats.total ?? usedTokens);
@@ -324,9 +365,8 @@
             .map((c, idx) => {
               const rank = idx + 4;
               const pct = totalVotes > 0 ? ((Number(c.total_votes) / totalVotes) * 100).toFixed(1) : "0.0";
-              const photoHtml = c.photo_url
-                ? `<img src="${escapeHtml(c.photo_url)}" alt="${escapeHtml(c.name)}" class="w-11 h-11 rounded-full object-cover border border-gray-200 shrink-0" />`
-                : "";
+              const photoUrl = resolveCandidatePhoto(c);
+              const fallbackUrl = getFallbackAvatar(c.name, c.number);
 
               return `
               <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
@@ -335,7 +375,12 @@
                     <span class="w-7 h-7 rounded-full bg-gray-100 text-gray-700 font-extrabold text-xs inline-flex items-center justify-center shrink-0">
                       #${rank}
                     </span>
-                    ${photoHtml}
+                    <img
+                      src="${escapeHtml(photoUrl)}"
+                      onerror="this.onerror=null;this.src='${escapeHtml(fallbackUrl)}'"
+                      alt="${escapeHtml(c.name)}"
+                      class="w-11 h-11 rounded-full object-cover border border-gray-200 shrink-0"
+                    />
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5">
                         <span class="text-[10px] font-extrabold text-pmi-red bg-pmi-soft px-2 py-0.5 rounded-full">No. ${c.number}</span>
