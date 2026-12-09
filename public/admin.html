@@ -173,6 +173,13 @@
             </button>
             <button
               type="button"
+              onclick="testBluetoothChannels()"
+              class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
+            >
+              🧪 Tes Print BT
+            </button>
+            <button
+              type="button"
               onclick="printAllAvailableBluetooth()"
               class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
             >
@@ -255,6 +262,7 @@
     let btDevice = null;
     let btCharacteristic = null;
     let btCharacteristics = [];
+    let btForceWriteWithResponse = true;
 
     function escapeHtml(str) {
       return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -312,7 +320,9 @@
           "e7810a71-73ae-499d-8c15-faa9aef0c3f2",
           "0000ff00-0000-1000-8000-00805f9b34fb",
           "49535343-fe7d-4ae5-8fa9-9fafd205e455",
-          "0000ffe0-0000-1000-8000-00805f9b34fb"
+          "0000ffe0-0000-1000-8000-00805f9b34fb",
+          "0000fee7-0000-1000-8000-00805f9b34fb",
+          "0000af30-0000-1000-8000-00805f9b34fb"
         ];
 
         btDevice = await navigator.bluetooth.requestDevice({
@@ -369,9 +379,10 @@
       const chunks = [];
 
       const pushBytes = (...bytes) => chunks.push(new Uint8Array(bytes));
-      const pushText = (str) => chunks.push(encoder.encode(str + "\n"));
+      const pushText = (str) => chunks.push(encoder.encode(str + "\r\n"));
 
-      // Init & Center align
+      // Wake-up & Reset Printer
+      pushBytes(0x0A, 0x0A);
       pushBytes(ESC, 0x40);
       pushBytes(ESC, 0x61, 0x01);
 
@@ -384,7 +395,7 @@
       // 32 chars separator for 58mm paper
       pushText("--------------------------------");
       pushText(headerLabel);
-      pushBytes(ESC, 0x4A, 0x06);
+      pushBytes(0x0A);
 
       // Token Code (Double width & height + Bold)
       pushBytes(ESC, 0x45, 0x01);
@@ -393,7 +404,7 @@
       pushBytes(GS, 0x21, 0x00);
       pushBytes(ESC, 0x45, 0x00);
 
-      pushBytes(ESC, 0x4A, 0x06);
+      pushBytes(0x0A);
       pushText("--------------------------------");
 
       // Single-line domain & note
@@ -403,8 +414,8 @@
       pushText("1 Token = 1 Suara | Rahasia");
       pushText("--------------------------------");
 
-      // Feed paper so tear-off bar aligns cleanly
-      pushBytes(ESC, 0x64, 0x03);
+      // Feed paper (4 line feeds)
+      pushBytes(0x0A, 0x0A, 0x0A, 0x0A);
 
       const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
       const merged = new Uint8Array(totalLen);
@@ -416,20 +427,24 @@
       return merged;
     }
 
-    async function writePayloadToChar(char, data) {
+    async function writePayloadToChar(char, data, preferWithResponse = true) {
       const CHUNK_SIZE = 20;
       for (let i = 0; i < data.length; i += CHUNK_SIZE) {
         const slice = data.slice(i, i + CHUNK_SIZE);
-        if (char.properties.writeWithoutResponse) {
-          await char.writeValueWithoutResponse(slice);
-        } else {
+        if (preferWithResponse && char.properties.write) {
           await char.writeValue(slice);
+        } else if (!preferWithResponse && char.properties.writeWithoutResponse) {
+          await char.writeValueWithoutResponse(slice);
+        } else if (char.properties.write) {
+          await char.writeValue(slice);
+        } else {
+          await char.writeValueWithoutResponse(slice);
         }
-        await new Promise((r) => setTimeout(r, 30));
+        await new Promise((r) => setTimeout(r, 40));
       }
     }
 
-    async function sendBytesToPrinter(data) {
+    async function ensureBtConnected() {
       if (btDevice && !btDevice.gatt.connected) {
         try {
           updateBtStatus(false, "Menyambung ulang...");
@@ -447,19 +462,68 @@
 
       if (!btCharacteristics.length) {
         await connectBluetoothPrinter();
-        if (!btCharacteristics.length) return false;
+      }
+      return btCharacteristics.length > 0;
+    }
+
+    async function testBluetoothChannels() {
+      const ready = await ensureBtConnected();
+      if (!ready) return;
+
+      const encoder = new TextEncoder();
+      const logs = [];
+
+      for (let idx = 0; idx < btCharacteristics.length; idx++) {
+        const char = btCharacteristics[idx];
+        const shortUuid = char.uuid.slice(0, 8);
+        const modes = [];
+        if (char.properties.write) modes.push(true);
+        if (char.properties.writeWithoutResponse) modes.push(false);
+
+        for (const withResp of modes) {
+          const modeLabel = withResp ? "ACK" : "NoResp";
+          try {
+            const msg = encoder.encode(`\r\n\x1B@TES CH#${idx + 1} (${shortUuid} ${modeLabel})\r\nOK - E-VOTING PMR 2026\r\n\r\n\r\n`);
+            await writePayloadToChar(char, msg, withResp);
+            logs.push(`✔ CH#${idx + 1} [${shortUuid}] (${modeLabel}) terkirim`);
+            await new Promise((r) => setTimeout(r, 400));
+          } catch (err) {
+            logs.push(`✖ CH#${idx + 1} [${shortUuid}] (${modeLabel}): ${err.message}`);
+          }
+        }
       }
 
-      const targets = btCharacteristics.slice(0, 3);
+      alert(
+        "Hasil Uji Saluran Bluetooth:\n\n" +
+        logs.join("\n") +
+        "\n\nJika kertas keluar bertuliskan CH# tertentu, beri tahu nomor CH tersebut (atau klik BT lagi sekarang)."
+      );
+    }
+
+    async function sendBytesToPrinter(data) {
+      const ready = await ensureBtConnected();
+      if (!ready) return false;
+
       let anySuccess = false;
       let lastError = null;
 
-      for (const char of targets) {
+      // Coba kirim memakai writeWithResponse (ACK) terlebih dahulu pada channel utama
+      for (const char of btCharacteristics) {
         try {
-          await writePayloadToChar(char, data);
+          await writePayloadToChar(char, data, btForceWriteWithResponse);
           anySuccess = true;
+          break;
         } catch (err) {
           lastError = err;
+          // Jika ACK gagal, coba mode sebaliknya pada channel yang sama
+          try {
+            await writePayloadToChar(char, data, !btForceWriteWithResponse);
+            btForceWriteWithResponse = !btForceWriteWithResponse;
+            anySuccess = true;
+            break;
+          } catch (err2) {
+            lastError = err2;
+          }
         }
       }
 
@@ -515,16 +579,14 @@
         return;
       }
 
-      if (!btCharacteristics.length) {
-        await connectBluetoothPrinter();
-        if (!btCharacteristics.length) return;
-      }
+      const ready = await ensureBtConnected();
+      if (!ready) return;
 
       try {
         for (let i = 0; i < availableTokens.length; i++) {
           const bytes = buildEscPosSlip(availableTokens[i].token, i + 1);
           await sendBytesToPrinter(bytes);
-          await new Promise((r) => setTimeout(r, 200));
+          await new Promise((r) => setTimeout(r, 250));
         }
         alert(`Selesai mencetak ${availableTokens.length} struk token!`);
       } catch (err) {
