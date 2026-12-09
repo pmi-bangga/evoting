@@ -28,7 +28,7 @@
       <div class="flex items-center gap-3 sm:gap-4 min-w-0">
         <img src="/img/logo-pmi.png" alt="Palang Merah Indonesia" class="h-9 sm:h-11 w-auto object-contain shrink-0" />
         <div class="border-l border-gray-200 pl-3 sm:pl-4 min-w-0">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-pmi-red block leading-none">PMI Purbalingga</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-pmi-red block leading-none">Panitia IT • PMI Purbalingga</span>
           <h1 class="text-xs sm:text-base font-extrabold text-gray-900 mt-1 truncate">Panel Kontrol E-Voting PMR 2026</h1>
         </div>
       </div>
@@ -435,7 +435,7 @@
           throw new Error("Karakteristik tulis printer tidak ditemukan.");
         }
 
-        btCharacteristic = btCharacteristics[0];
+        btCharacteristic = null;
         updateBtStatus(true, `Terhubung: ${btDevice.name || "Printer 58mm"} (${btCharacteristics.length} ch)`);
       } catch (err) {
         if (err.name !== "NotFoundError") {
@@ -530,8 +530,8 @@
           updateBtStatus(false, "Menyambung ulang...");
           const server = await btDevice.gatt.connect();
           btCharacteristics = await discoverAllWritableChars(server);
+          btCharacteristic = null;
           if (btCharacteristics.length) {
-            btCharacteristic = btCharacteristics[0];
             updateBtStatus(true, `Terhubung: ${btDevice.name || "Printer 58mm"} (${btCharacteristics.length} ch)`);
           }
         } catch (e) {
@@ -573,22 +573,31 @@
       const ready = await ensureBtConnected();
       if (!ready) return false;
 
-      let anySuccess = false;
-      let lastError = null;
+      // Gunakan channel aktif jika sudah pernah berhasil sebelumnya
+      if (btCharacteristic) {
+        try {
+          await writePayloadToChar(btCharacteristic, data);
+          return true;
+        } catch (err) {
+          btCharacteristic = null;
+        }
+      }
 
+      let lastError = null;
       for (const char of btCharacteristics) {
         try {
           await writePayloadToChar(char, data);
-          anySuccess = true;
+          btCharacteristic = char; // Kunci channel yang berhasil
+          return true; // Langsung berhenti agar tidak tercetak 6x
         } catch (err) {
           lastError = err;
         }
       }
 
-      if (!anySuccess && lastError) {
+      if (lastError) {
         throw lastError;
       }
-      return true;
+      return false;
     }
 
     async function printSingleBluetooth(tokenCode, btnEl = null) {
