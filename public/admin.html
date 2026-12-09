@@ -150,31 +150,50 @@
       </div>
 
       <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h2 class="text-base font-extrabold text-gray-900">Generator & Cetak Token Pemilih</h2>
-            <p class="text-xs text-gray-500">Buat token massal, unduh CSV, atau cetak struk langsung ke printer thermal (58mm / 80mm).</p>
+        <div class="flex flex-col gap-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-gray-900">Generator & Cetak Token Pemilih</h2>
+              <p class="text-xs text-gray-500">Koneksikan printer thermal 58mm via Bluetooth browser atau cetak lewat dialog print standar.</p>
+            </div>
+            <div class="flex items-center gap-2 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl self-start sm:self-auto">
+              <span id="btStatusDot" class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>
+              <span id="btStatusText" class="text-xs font-bold text-blue-900">Bluetooth Belum Terhubung</span>
+            </div>
           </div>
+
           <div class="flex flex-wrap gap-2">
             <button
+              type="button"
+              id="connectBtBtn"
+              onclick="connectBluetoothPrinter()"
+              class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
+            >
+              🔵 Hubungkan Bluetooth 58mm
+            </button>
+            <button
+              type="button"
+              onclick="printAllAvailableBluetooth()"
+              class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
+            >
+              ⚡ Cetak Massal via Bluetooth
+            </button>
+            <button
+              type="button"
               onclick="printThermalTokens('58mm')"
               class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
             >
-              🖨️ Cetak Thermal 58mm
+              🖨️ Print Browser 58mm
             </button>
             <button
-              onclick="printThermalTokens('80mm')"
-              class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
-            >
-              🖨️ Cetak Thermal 80mm
-            </button>
-            <button
+              type="button"
               onclick="downloadTokensCSV()"
               class="bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
             >
               Unduh CSV
             </button>
             <button
+              type="button"
               onclick="resetAllData()"
               class="bg-pmi-soft hover:bg-red-100 text-pmi-red border border-pmi-border text-xs font-bold px-3.5 py-2 rounded-xl transition"
             >
@@ -233,6 +252,8 @@
   <script>
     let adminPass = sessionStorage.getItem("pmr_admin_pass") || "";
     let currentCandidates = [];
+    let btDevice = null;
+    let btCharacteristic = null;
 
     function escapeHtml(str) {
       return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -241,6 +262,201 @@
     if (adminPass) {
       loadDashboard();
     }
+
+    // ==================== WEB BLUETOOTH ESC/POS (58mm) ====================
+    async function connectBluetoothPrinter() {
+      if (!navigator.bluetooth) {
+        alert("Browser ini tidak mendukung Web Bluetooth. Gunakan Google Chrome / Edge di Laptop atau HP Android, atau gunakan tombol 'Print Browser 58mm'.");
+        return;
+      }
+
+      try {
+        const commonServices = [
+          "000018f0-0000-1000-8000-00805f9b34fb",
+          "49535343-fe7d-4ae5-8fa9-9fafd205e455",
+          "e7810a71-73ae-499d-8c15-faa9aef0c3f2",
+          "0000ff00-0000-1000-8000-00805f9b34fb",
+          "0000fee7-0000-1000-8000-00805f9b34fb"
+        ];
+
+        btDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: commonServices
+        });
+
+        btDevice.addEventListener("gattserverdisconnected", () => {
+          btCharacteristic = null;
+          updateBtStatus(false, "Bluetooth Terputus");
+        });
+
+        updateBtStatus(false, "Menyambungkan...");
+        const server = await btDevice.gatt.connect();
+        const services = await server.getPrimaryServices();
+
+        let foundChar = null;
+        for (const service of services) {
+          const chars = await service.getCharacteristics();
+          for (const c of chars) {
+            if (c.properties.write || c.properties.writeWithoutResponse) {
+              foundChar = c;
+              break;
+            }
+          }
+          if (foundChar) break;
+        }
+
+        if (!foundChar) {
+          throw new Error("Karakteristik tulis printer tidak ditemukan.");
+        }
+
+        btCharacteristic = foundChar;
+        updateBtStatus(true, `Terhubung: ${btDevice.name || "Printer 58mm"}`);
+      } catch (err) {
+        if (err.name !== "NotFoundError") {
+          alert("Gagal menghubungkan Bluetooth: " + err.message);
+        }
+        updateBtStatus(false, "Bluetooth Belum Terhubung");
+      }
+    }
+
+    function updateBtStatus(connected, text) {
+      const dot = document.getElementById("btStatusDot");
+      const label = document.getElementById("btStatusText");
+      const btn = document.getElementById("connectBtBtn");
+      label.textContent = text;
+
+      if (connected) {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
+        btn.textContent = "🔵 Ganti Printer BT";
+      } else {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-gray-400";
+        btn.textContent = "🔵 Hubungkan Bluetooth 58mm";
+      }
+    }
+
+    function buildEscPosSlip(tokenCode, indexNumber = null) {
+      const encoder = new TextEncoder();
+      const voteUrl = window.location.origin.replace(/^https?:\/\//, "");
+      const headerLabel = indexNumber ? `KODE TOKEN PEMILIH (#${indexNumber})` : "KODE TOKEN PEMILIH";
+
+      const ESC = 0x1B;
+      const GS = 0x1D;
+      const chunks = [];
+
+      const pushBytes = (...bytes) => chunks.push(new Uint8Array(bytes));
+      const pushText = (str) => chunks.push(encoder.encode(str + "
+"));
+
+      // Init & Center align
+      pushBytes(ESC, 0x40);
+      pushBytes(ESC, 0x61, 0x01);
+
+      // Header PMI (Bold)
+      pushBytes(ESC, 0x45, 0x01);
+      pushText("PMI KAB. PURBALINGGA");
+      pushText("YOUTH CONFERENCE PMR 2026");
+      pushBytes(ESC, 0x45, 0x00);
+
+      // 32 chars separator for 58mm paper
+      pushText("--------------------------------");
+      pushText(headerLabel);
+      pushBytes(ESC, 0x4A, 0x06);
+
+      // Token Code (Double width & height + Bold)
+      pushBytes(ESC, 0x45, 0x01);
+      pushBytes(GS, 0x21, 0x11);
+      pushText(tokenCode);
+      pushBytes(GS, 0x21, 0x00);
+      pushBytes(ESC, 0x45, 0x00);
+
+      pushBytes(ESC, 0x4A, 0x06);
+      pushText("--------------------------------");
+
+      // Single-line domain & note
+      pushBytes(ESC, 0x45, 0x01);
+      pushText(voteUrl);
+      pushBytes(ESC, 0x45, 0x00);
+      pushText("1 Token = 1 Suara | Rahasia");
+      pushText("--------------------------------");
+
+      // Feed paper so tear-off bar aligns cleanly
+      pushBytes(ESC, 0x64, 0x03);
+
+      const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
+      const merged = new Uint8Array(totalLen);
+      let offset = 0;
+      for (const c of chunks) {
+        merged.set(c, offset);
+        offset += c.length;
+      }
+      return merged;
+    }
+
+    async function sendBytesToPrinter(data) {
+      if (!btCharacteristic) {
+        await connectBluetoothPrinter();
+        if (!btCharacteristic) return false;
+      }
+
+      const CHUNK_SIZE = 100;
+      for (let i = 0; i < data.length; i += CHUNK_SIZE) {
+        const slice = data.slice(i, i + CHUNK_SIZE);
+        if (btCharacteristic.properties.writeWithoutResponse) {
+          await btCharacteristic.writeValueWithoutResponse(slice);
+        } else {
+          await btCharacteristic.writeValue(slice);
+        }
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      return true;
+    }
+
+    async function printSingleBluetooth(tokenCode) {
+      try {
+        const bytes = buildEscPosSlip(tokenCode);
+        await sendBytesToPrinter(bytes);
+      } catch (err) {
+        alert("Gagal mencetak via Bluetooth: " + err.message);
+      }
+    }
+
+    async function printAllAvailableBluetooth() {
+      const res = await fetch("/api/admin?export=1", {
+        headers: { Authorization: `Bearer ${adminPass}` },
+      });
+      const data = await res.json();
+      if (!data.success || !data.tokens.length) {
+        alert("Belum ada token untuk dicetak.");
+        return;
+      }
+
+      const availableTokens = data.tokens.filter((t) => !t.is_used);
+      if (!availableTokens.length) {
+        alert("Semua token sudah berstatus terpakai.");
+        return;
+      }
+
+      if (!confirm(`Cetak langsung ${availableTokens.length} struk token ke printer Bluetooth 58mm?`)) {
+        return;
+      }
+
+      if (!btCharacteristic) {
+        await connectBluetoothPrinter();
+        if (!btCharacteristic) return;
+      }
+
+      try {
+        for (let i = 0; i < availableTokens.length; i++) {
+          const bytes = buildEscPosSlip(availableTokens[i].token, i + 1);
+          await sendBytesToPrinter(bytes);
+          await new Promise((r) => setTimeout(r, 200));
+        }
+        alert(`Selesai mencetak ${availableTokens.length} struk token!`);
+      } catch (err) {
+        alert("Terhenti saat mencetak: " + err.message);
+      }
+    }
+    // ======================================================================
 
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -349,14 +565,23 @@
                   }
                 </td>
                 <td class="py-2.5 px-3 text-xs text-gray-500">${t.used_at || "-"}</td>
-                <td class="py-2.5 px-3 text-right">
-                  <button
-                    onclick="printSingleThermal('${escapeHtml(t.token)}')"
-                    class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold px-2.5 py-1 rounded-lg border border-gray-200"
-                    title="Cetak 1 Struk Token"
-                  >
-                    🖨️ Struk
-                  </button>
+                <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                  <div class="inline-flex gap-1.5">
+                    <button
+                      onclick="printSingleBluetooth('${escapeHtml(t.token)}')"
+                      class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-2.5 py-1 rounded-lg border border-blue-200"
+                      title="Cetak Langsung via Bluetooth"
+                    >
+                      🔵 BT
+                    </button>
+                    <button
+                      onclick="printSingleThermal('${escapeHtml(t.token)}')"
+                      class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold px-2.5 py-1 rounded-lg border border-gray-200"
+                      title="Cetak via Dialog Print Browser"
+                    >
+                      🖨️ Print
+                    </button>
+                  </div>
                 </td>
               </tr>
             `
