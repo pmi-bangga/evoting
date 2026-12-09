@@ -396,6 +396,31 @@
     }
 
     async function sendBytesToPrinter(data) {
+      if (btDevice && !btDevice.gatt.connected) {
+        try {
+          updateBtStatus(false, "Menyambung ulang...");
+          const server = await btDevice.gatt.connect();
+          const services = await server.getPrimaryServices();
+          for (const service of services) {
+            try {
+              const characteristics = await service.getCharacteristics();
+              for (const char of characteristics) {
+                if (char.properties.write || char.properties.writeWithoutResponse) {
+                  btCharacteristic = char;
+                  break;
+                }
+              }
+            } catch (e) {}
+            if (btCharacteristic) break;
+          }
+          if (btCharacteristic) {
+            updateBtStatus(true, `Terhubung: ${btDevice.name || "Printer 58mm"}`);
+          }
+        } catch (e) {
+          btCharacteristic = null;
+        }
+      }
+
       if (!btCharacteristic) {
         await connectBluetoothPrinter();
         if (!btCharacteristic) return false;
@@ -404,22 +429,50 @@
       const CHUNK_SIZE = 20;
       for (let i = 0; i < data.length; i += CHUNK_SIZE) {
         const slice = data.slice(i, i + CHUNK_SIZE);
-        if (btCharacteristic.properties.writeWithoutResponse) {
-          await btCharacteristic.writeValueWithoutResponse(slice);
-        } else {
-          await btCharacteristic.writeValue(slice);
+        try {
+          if (btCharacteristic.properties.writeWithoutResponse) {
+            await btCharacteristic.writeValueWithoutResponse(slice);
+          } else {
+            await btCharacteristic.writeValue(slice);
+          }
+        } catch (writeErr) {
+          // Fallback ke metode write alternatif jika salah satu ditolak chip printer
+          if (btCharacteristic.properties.write) {
+            await btCharacteristic.writeValue(slice);
+          } else if (btCharacteristic.properties.writeWithoutResponse) {
+            await btCharacteristic.writeValueWithoutResponse(slice);
+          } else {
+            throw writeErr;
+          }
         }
-        await new Promise((r) => setTimeout(r, 30));
+        await new Promise((r) => setTimeout(r, 35));
       }
       return true;
     }
 
-    async function printSingleBluetooth(tokenCode) {
+    async function printSingleBluetooth(tokenCode, btnEl = null) {
+      const origText = btnEl ? btnEl.innerHTML : "🔵 BT";
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = "⏳...";
+      }
       try {
         const bytes = buildEscPosSlip(tokenCode);
-        await sendBytesToPrinter(bytes);
+        const ok = await sendBytesToPrinter(bytes);
+        if (ok && btnEl) {
+          btnEl.innerHTML = "✅ Tercetak";
+          setTimeout(() => {
+            btnEl.innerHTML = origText;
+            btnEl.disabled = false;
+          }, 1500);
+          return;
+        }
       } catch (err) {
         alert("Gagal mencetak via Bluetooth: " + err.message);
+      }
+      if (btnEl) {
+        btnEl.innerHTML = origText;
+        btnEl.disabled = false;
       }
     }
 
@@ -571,8 +624,9 @@
                 <td class="py-2.5 px-3 text-right whitespace-nowrap">
                   <div class="inline-flex gap-1.5">
                     <button
-                      onclick="printSingleBluetooth('${escapeHtml(t.token)}')"
-                      class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-2.5 py-1 rounded-lg border border-blue-200"
+                      type="button"
+                      onclick="printSingleBluetooth('${escapeHtml(t.token)}', this)"
+                      class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-2.5 py-1 rounded-lg border border-blue-200 disabled:opacity-50"
                       title="Cetak Langsung via Bluetooth"
                     >
                       🔵 BT
