@@ -271,17 +271,17 @@
       }
 
       try {
-        const commonServices = [
+        updateBtStatus(false, "Mencari...");
+        const targetServices = [
           "000018f0-0000-1000-8000-00805f9b34fb",
-          "49535343-fe7d-4ae5-8fa9-9fafd205e455",
           "e7810a71-73ae-499d-8c15-faa9aef0c3f2",
           "0000ff00-0000-1000-8000-00805f9b34fb",
-          "0000fee7-0000-1000-8000-00805f9b34fb"
+          "49535343-fe7d-4ae5-8fa9-9fafd205e455"
         ];
 
         btDevice = await navigator.bluetooth.requestDevice({
           acceptAllDevices: true,
-          optionalServices: commonServices
+          optionalServices: targetServices
         });
 
         btDevice.addEventListener("gattserverdisconnected", () => {
@@ -289,18 +289,22 @@
           updateBtStatus(false, "Bluetooth Terputus");
         });
 
-        updateBtStatus(false, "Menyambungkan...");
+        updateBtStatus(false, "Koneksi...");
         const server = await btDevice.gatt.connect();
         const services = await server.getPrimaryServices();
 
         let foundChar = null;
         for (const service of services) {
-          const chars = await service.getCharacteristics();
-          for (const c of chars) {
-            if (c.properties.write || c.properties.writeWithoutResponse) {
-              foundChar = c;
-              break;
+          try {
+            const characteristics = await service.getCharacteristics();
+            for (const char of characteristics) {
+              if (char.properties.write || char.properties.writeWithoutResponse) {
+                foundChar = char;
+                break;
+              }
             }
+          } catch (e) {
+            // Lewati service sistem (seperti Generic Access / Battery) yang terkunci
           }
           if (foundChar) break;
         }
@@ -397,7 +401,7 @@
         if (!btCharacteristic) return false;
       }
 
-      const CHUNK_SIZE = 100;
+      const CHUNK_SIZE = 20;
       for (let i = 0; i < data.length; i += CHUNK_SIZE) {
         const slice = data.slice(i, i + CHUNK_SIZE);
         if (btCharacteristic.properties.writeWithoutResponse) {
@@ -405,7 +409,7 @@
         } else {
           await btCharacteristic.writeValue(slice);
         }
-        await new Promise((r) => setTimeout(r, 25));
+        await new Promise((r) => setTimeout(r, 30));
       }
       return true;
     }
