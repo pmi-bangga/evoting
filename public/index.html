@@ -32,34 +32,33 @@
 </head>
 <body class="bg-[#F8F9FA] min-h-screen text-gray-800 font-sans antialiased">
   <div class="bg-pmi-red h-1.5 w-full"></div>
-  <header class="bg-white border-b border-gray-200 sticky top-0 z-10 shadow-xs">
-    <div class="max-w-3xl mx-auto py-3 px-4 sm:px-6 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5 sm:gap-4">
-        <img src="/img/logo-pmi.png" alt="Palang Merah Indonesia" class="h-10 sm:h-11 w-auto object-contain shrink-0" />
-        <div class="border-l border-gray-200 pl-3.5 sm:pl-4">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-pmi-red block leading-none">
-            E-Voting
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-20 shadow-xs">
+    <div class="max-w-4xl mx-auto py-3 px-4 sm:px-6 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+        <img src="/img/logo-pmi.png" alt="Palang Merah Indonesia" class="h-9 sm:h-11 w-auto object-contain shrink-0" />
+        <div class="border-l border-gray-200 pl-3 sm:pl-4 min-w-0">
+          <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-pmi-red block leading-none">
+            E-Voting • PMI Kab. Purbalingga
           </span>
-          <h1 class="text-sm sm:text-lg font-extrabold text-gray-900 leading-tight mt-0.5">
+          <h1 class="text-sm sm:text-lg font-extrabold text-gray-900 leading-tight mt-1 truncate">
             Youth Conference PMR 2026
-            <p>PMI Kabupaten Purbalingga</p>
           </h1>
         </div>
       </div>
-      <span class="hidden sm:inline-flex items-center gap-1.5 bg-pmi-soft text-pmi-red text-xs font-bold px-3 py-1.5 rounded-full border border-pmi-border shrink-0">
+      <span class="inline-flex items-center gap-1.5 bg-pmi-soft text-pmi-red text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-full border border-pmi-border shrink-0">
         <span class="w-2 h-2 rounded-full bg-pmi-red animate-pulse"></span>
-        Bilik Suara
+        <span>Bilik Suara</span>
       </span>
     </div>
   </header>
 
-  <main class="max-w-3xl mx-auto p-4 sm:p-6 mt-2 pb-16">
+  <main class="max-w-4xl mx-auto p-4 sm:p-6 mt-1 sm:mt-2 pb-28 sm:pb-16">
     <div id="alertBox" class="hidden mb-5 p-4 rounded-xl text-sm font-medium bg-red-50 text-pmi-dark border border-red-200 flex items-start gap-2.5">
-      <span class="font-bold">!</span>
+      <span class="font-bold shrink-0">!</span>
       <span id="alertText"></span>
     </div>
 
-    <div id="successScreen" class="hidden bg-white p-8 sm:p-10 rounded-2xl shadow-sm border border-gray-200 text-center space-y-4">
+    <div id="successScreen" class="hidden bg-white p-7 sm:p-10 rounded-2xl shadow-xs border border-gray-200 text-center space-y-4">
       <div class="w-16 h-16 bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-full flex items-center justify-center mx-auto text-3xl font-bold">
         ✓
       </div>
@@ -69,58 +68,75 @@
       </p>
       <div class="pt-4">
         <button
+          type="button"
           onclick="resetForNextVoter()"
-          class="bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold px-6 py-3 rounded-xl transition"
+          class="w-full sm:w-auto bg-gray-900 hover:bg-gray-800 text-white text-xs sm:text-sm font-bold px-6 py-3.5 rounded-xl transition"
         >
           Selesai / Pemilih Berikutnya
         </button>
       </div>
     </div>
 
-    <form id="voteForm" class="space-y-6">
-      <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-gray-200">
+    <form id="voteForm" class="space-y-5 sm:space-y-6">
+      <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200">
         <div class="flex items-center gap-2 mb-1">
-          <span class="bg-pmi-red text-white text-xs font-bold w-5 h-5 rounded-full inline-flex items-center justify-center">1</span>
+          <span class="bg-pmi-red text-white text-xs font-bold w-5 h-5 rounded-full inline-flex items-center justify-center shrink-0">1</span>
           <label for="tokenInput" class="text-sm font-bold text-gray-900">
             Masukkan Kode Token Pemilih
           </label>
         </div>
         <p class="text-xs text-gray-500 mb-3.5 pl-7">
-          Masukkan kode unik yang tertera pada ID Card peserta atau pesan verifikasi panitia.
+          Masukkan kode unik yang tertera pada struk token panitia (1 token hanya berlaku 1 kali).
         </p>
-        <input
-          type="text"
-          id="tokenInput"
-          placeholder="PMR-XXXXXX"
-          autocomplete="off"
-          required
-          class="w-full border border-gray-300 rounded-xl px-4 py-3 text-lg font-mono font-bold uppercase tracking-widest text-gray-900 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red focus:border-pmi-red transition"
-        />
+        <div class="sm:pl-7">
+          <input
+            type="text"
+            id="tokenInput"
+            placeholder="PMR-XXXXXX"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            required
+            class="w-full border border-gray-300 rounded-xl px-4 py-3 text-base sm:text-lg font-mono font-bold uppercase tracking-widest text-gray-900 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red focus:border-pmi-red transition"
+          />
+        </div>
       </div>
 
-      <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-gray-200">
-        <div class="flex items-center gap-2 mb-4">
-          <span class="bg-pmi-red text-white text-xs font-bold w-5 h-5 rounded-full inline-flex items-center justify-center">2</span>
-          <h2 class="text-sm font-bold text-gray-900">Pilih Kandidat Pilihan Anda</h2>
+      <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="bg-pmi-red text-white text-xs font-bold w-5 h-5 rounded-full inline-flex items-center justify-center shrink-0">2</span>
+            <h2 class="text-sm font-bold text-gray-900">Pilih Kandidat Pilihan Anda</h2>
+          </div>
+          <span id="selectedHint" class="text-xs font-semibold text-gray-400">Belum dipilih</span>
         </div>
 
-        <div id="candidateList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div id="candidateList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
           <p class="text-sm text-gray-500">Memuat daftar kandidat...</p>
         </div>
       </div>
 
-      <button
-        type="submit"
-        id="submitBtn"
-        class="w-full bg-pmi-red hover:bg-pmi-dark text-white font-bold py-4 rounded-xl shadow-sm transition duration-150 disabled:opacity-50 tracking-wide text-sm sm:text-base"
-      >
-        Kirim Pilihan Saya
-      </button>
+      <!-- Sticky Submit Bar di Mobile, Normal di Desktop -->
+      <div class="fixed bottom-0 left-0 right-0 z-20 bg-white/95 backdrop-blur border-t border-gray-200 p-3.5 sm:static sm:bg-transparent sm:border-0 sm:p-0">
+        <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+          <div class="sm:hidden min-w-0">
+            <span class="text-[10px] uppercase font-bold text-gray-400 block">Pilihan Anda:</span>
+            <span id="mobileSelectedName" class="text-xs font-extrabold text-gray-800 truncate block">Klik salah satu kandidat</span>
+          </div>
+          <button
+            type="submit"
+            id="submitBtn"
+            class="shrink-0 sm:w-full bg-pmi-red hover:bg-pmi-dark text-white font-bold px-5 py-3.5 sm:py-4 rounded-xl shadow-sm transition duration-150 disabled:opacity-50 tracking-wide text-xs sm:text-base"
+          >
+            Kirim Pilihan Saya
+          </button>
+        </div>
+      </div>
     </form>
   </main>
 
-  <footer class="text-center text-xs text-gray-400 pb-8">
-    Panitia Youth Conference PMR 2026 • Palang Merah Indonesia
+  <footer class="text-center text-xs text-gray-400 pb-24 sm:pb-8 px-4">
+    Panitia Youth Conference PMR 2026 • Palang Merah Indonesia Kabupaten Purbalingga
   </footer>
 
   <script>
@@ -150,6 +166,9 @@
       document.getElementById("voteForm").classList.remove("hidden");
       document.getElementById("voteForm").reset();
       selectedCandidateId = null;
+      document.getElementById("selectedHint").textContent = "Belum dipilih";
+      document.getElementById("selectedHint").className = "text-xs font-semibold text-gray-400";
+      document.getElementById("mobileSelectedName").textContent = "Klik salah satu kandidat";
       hideError();
       loadCandidates();
     }
@@ -170,18 +189,18 @@
           .map(
             (c) => `
           <div
-            onclick="selectCandidate(${c.id}, this)"
-            class="candidate-card cursor-pointer bg-white rounded-xl border-2 border-gray-200 p-4 hover:border-red-300 transition flex flex-col justify-between"
+            onclick="selectCandidate(${c.id}, '${escapeHtml(c.name).replace(/'/g, "\\'")}', ${c.number}, this)"
+            class="candidate-card relative cursor-pointer bg-white rounded-xl border-2 border-gray-200 p-4 hover:border-red-300 transition flex flex-col justify-between"
           >
             <div>
               <div class="flex items-center gap-3.5 mb-3">
-                <img src="${escapeHtml(c.photo_url)}" alt="${escapeHtml(c.name)}" class="w-16 h-16 rounded-full object-cover border-2 border-gray-100 shrink-0" />
-                <div>
+                <img src="${escapeHtml(c.photo_url)}" alt="${escapeHtml(c.name)}" class="w-16 h-16 sm:w-18 sm:h-18 rounded-full object-cover border-2 border-gray-100 shrink-0" />
+                <div class="min-w-0">
                   <span class="inline-block bg-pmi-soft text-pmi-red border border-pmi-border text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
                     No. Urut ${c.number}
                   </span>
                   <h3 class="font-bold text-gray-900 text-base mt-1 leading-snug">${escapeHtml(c.name)}</h3>
-                  <p class="text-xs text-gray-500 font-medium">${escapeHtml(c.school)}</p>
+                  <p class="text-xs text-gray-500 font-medium truncate">${escapeHtml(c.school)}</p>
                 </div>
               </div>
               <div class="text-xs text-gray-600 bg-gray-50 p-3 rounded-lg border border-gray-100 leading-relaxed">
@@ -189,7 +208,7 @@
               </div>
             </div>
             <div class="mt-3.5 pt-2.5 border-t border-gray-100 text-center text-xs font-bold text-gray-400 select-label">
-              Klik kartu untuk memilih
+              Ketuk kartu untuk memilih
             </div>
           </div>
         `
@@ -200,18 +219,24 @@
       }
     }
 
-    function selectCandidate(id, cardEl) {
+    function selectCandidate(id, name, number, cardEl) {
       selectedCandidateId = id;
       hideError();
+
+      const hint = document.getElementById("selectedHint");
+      hint.textContent = `Terpilih: #${number}`;
+      hint.className = "text-xs font-extrabold text-pmi-red";
+      document.getElementById("mobileSelectedName").textContent = `#${number} • ${name}`;
+
       document.querySelectorAll(".candidate-card").forEach((el) => {
-        el.classList.remove("border-pmi-red", "bg-pmi-soft/40");
+        el.classList.remove("border-pmi-red", "bg-pmi-soft/40", "ring-2", "ring-pmi-red/20");
         el.classList.add("border-gray-200", "bg-white");
-        el.querySelector(".select-label").textContent = "Klik kartu untuk memilih";
+        el.querySelector(".select-label").textContent = "Ketuk kartu untuk memilih";
         el.querySelector(".select-label").classList.remove("text-pmi-red");
         el.querySelector(".select-label").classList.add("text-gray-400");
       });
       cardEl.classList.remove("border-gray-200", "bg-white");
-      cardEl.classList.add("border-pmi-red", "bg-pmi-soft/40");
+      cardEl.classList.add("border-pmi-red", "bg-pmi-soft/40", "ring-2", "ring-pmi-red/20");
       cardEl.querySelector(".select-label").textContent = "✓ Kandidat Terpilih";
       cardEl.querySelector(".select-label").classList.remove("text-gray-400");
       cardEl.querySelector(".select-label").classList.add("text-pmi-red");
@@ -224,7 +249,7 @@
       const btn = document.getElementById("submitBtn");
 
       if (!selectedCandidateId) {
-        showError("Silakan klik salah satu kartu kandidat terlebih dahulu.");
+        showError("Silakan pilih salah satu kartu kandidat terlebih dahulu.");
         return;
       }
 
@@ -233,7 +258,7 @@
       }
 
       btn.disabled = true;
-      btn.textContent = "Memproses suara...";
+      btn.textContent = "Memproses...";
 
       try {
         const res = await fetch("/api/vote", {
