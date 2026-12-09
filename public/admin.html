@@ -23,23 +23,31 @@
 </head>
 <body class="bg-[#F8F9FA] min-h-screen text-gray-800 font-sans antialiased">
   <div class="bg-pmi-red h-1.5 w-full"></div>
-  <header class="bg-white border-b border-gray-200 py-3 px-4 sm:px-6 shadow-xs">
-    <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+  <header class="bg-white border-b border-gray-200 py-3 px-4 sm:px-6 shadow-xs sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2.5">
       <div class="flex items-center gap-3 sm:gap-4 min-w-0">
         <img src="/img/logo-pmi.png" alt="Palang Merah Indonesia" class="h-9 sm:h-11 w-auto object-contain shrink-0" />
         <div class="border-l border-gray-200 pl-3 sm:pl-4 min-w-0">
           <span class="text-[10px] font-bold uppercase tracking-wider text-pmi-red block leading-none">Panitia IT • PMI Purbalingga</span>
-          <h1 class="text-sm sm:text-base font-extrabold text-gray-900 mt-1 truncate">Panel Kontrol E-Voting PMR 2026</h1>
+          <h1 class="text-xs sm:text-base font-extrabold text-gray-900 mt-1 truncate">Panel Kontrol E-Voting PMR 2026</h1>
         </div>
       </div>
-      <button id="logoutBtn" onclick="logout()" class="hidden text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-lg border border-gray-200 shrink-0">
-        Keluar
-      </button>
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <a href="/" target="_blank" class="hidden md:inline-flex text-xs font-semibold bg-gray-50 hover:bg-gray-100 text-gray-700 px-3 py-2 rounded-lg border border-gray-200">
+          Bilik Suara ↗
+        </a>
+        <a href="/results" target="_blank" class="hidden sm:inline-flex text-xs font-semibold bg-gray-50 hover:bg-gray-100 text-gray-700 px-3 py-2 rounded-lg border border-gray-200">
+          Live Count ↗
+        </a>
+        <button id="logoutBtn" onclick="logout()" class="hidden text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-lg border border-gray-200">
+          Keluar
+        </button>
+      </div>
     </div>
   </header>
 
-  <main class="max-w-4xl mx-auto p-4 mt-4 sm:mt-6 pb-12">
-    <div id="loginSection" class="max-w-md mx-auto bg-white p-6 sm:p-7 rounded-2xl shadow-xs border border-gray-200">
+  <main class="max-w-5xl mx-auto p-4 sm:p-6 mt-2 sm:mt-4 pb-12">
+    <div id="loginSection" class="max-w-md mx-auto bg-white p-6 sm:p-7 rounded-2xl shadow-xs border border-gray-200 mt-4">
       <h2 class="text-base font-extrabold text-gray-900 mb-1">Autentikasi Panitia</h2>
       <p class="text-xs text-gray-500 mb-4">Masukkan password admin yang diatur pada Cloudflare Pages.</p>
       <form id="loginForm" class="space-y-4">
@@ -51,13 +59,14 @@
           class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pmi-red"
         />
         <p id="loginError" class="hidden text-xs text-pmi-red font-semibold"></p>
-        <button type="submit" class="w-full bg-pmi-red hover:bg-pmi-dark text-white font-bold py-2.5 rounded-xl text-sm transition">
+        <button type="submit" class="w-full bg-pmi-red hover:bg-pmi-dark text-white font-bold py-3 rounded-xl text-sm transition">
           Masuk ke Panel Kontrol
         </button>
       </form>
     </div>
 
-    <div id="dashboardSection" class="hidden space-y-6">
+    <div id="dashboardSection" class="hidden space-y-5 sm:space-y-6">
+      <!-- Status Bilik Suara -->
       <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <p class="text-xs text-gray-500 uppercase font-bold tracking-wider">Status Bilik Suara Saat Ini</p>
@@ -69,19 +78,20 @@
         <div class="grid grid-cols-2 sm:flex gap-2.5">
           <button
             onclick="toggleVoting(true)"
-            class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-xl transition text-center"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition text-center"
           >
             Buka Sesi
           </button>
           <button
             onclick="toggleVoting(false)"
-            class="bg-pmi-red hover:bg-pmi-dark text-white text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-xl transition text-center"
+            class="bg-pmi-red hover:bg-pmi-dark text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition text-center"
           >
             Tutup Sesi
           </button>
         </div>
       </div>
 
+      <!-- Kelola Kandidat -->
       <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -138,9 +148,9 @@
           <table class="w-full text-left border-collapse text-sm">
             <thead>
               <tr class="border-b border-gray-200 bg-gray-50 text-xs text-gray-600 uppercase">
-                <th class="py-2.5 px-3 w-14">No</th>
+                <th class="py-2.5 px-3 w-12">No</th>
                 <th class="py-2.5 px-3">Kandidat</th>
-                <th class="py-2.5 px-3 hidden sm:table-cell">Visi</th>
+                <th class="py-2.5 px-3 hidden md:table-cell">Visi</th>
                 <th class="py-2.5 px-3 text-right">Aksi</th>
               </tr>
             </thead>
@@ -149,8 +159,9 @@
         </div>
       </div>
 
+      <!-- Generator & Cetak Token -->
       <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 space-y-5">
-        <div class="flex flex-col gap-3">
+        <div class="flex flex-col gap-3.5">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
               <h2 class="text-base font-extrabold text-gray-900">Generator & Cetak Token Pemilih</h2>
@@ -162,47 +173,51 @@
             </div>
           </div>
 
-          <div class="flex flex-wrap gap-2">
-            <button
-              type="button"
-              id="connectBtBtn"
-              onclick="connectBluetoothPrinter()"
-              class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
-            >
-              🔵 Hubungkan Bluetooth 58mm
-            </button>
-            <button
-              type="button"
-              onclick="testBluetoothChannels()"
-              class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
-            >
-              🧪 Tes Print BT
-            </button>
-            <button
-              type="button"
-              onclick="printAllAvailableBluetooth()"
-              class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
-            >
-              ⚡ Cetak Massal via Bluetooth
-            </button>
-            <button
-              type="button"
-              onclick="printThermalTokens('58mm')"
-              class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
-            >
-              🖨️ Print Browser 58mm
-            </button>
-            <button
-              type="button"
-              onclick="downloadTokensCSV()"
-              class="bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
-            >
-              Unduh CSV
-            </button>
+          <!-- Toolbar Aksi Terpisah Aman vs Reset -->
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-1">
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+              <button
+                type="button"
+                id="connectBtBtn"
+                onclick="connectBluetoothPrinter()"
+                class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center"
+              >
+                🔵 Hubungkan BT 58mm
+              </button>
+              <button
+                type="button"
+                onclick="testBluetoothChannels()"
+                class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center"
+              >
+                🧪 Tes Print BT
+              </button>
+              <button
+                type="button"
+                onclick="printAllAvailableBluetooth()"
+                class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center"
+              >
+                ⚡ Cetak Massal BT
+              </button>
+              <button
+                type="button"
+                onclick="printThermalTokens('58mm')"
+                class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center"
+              >
+                🖨️ Print Browser
+              </button>
+              <button
+                type="button"
+                onclick="downloadTokensCSV()"
+                class="col-span-2 sm:col-span-1 bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center"
+              >
+                Unduh CSV
+              </button>
+            </div>
+
             <button
               type="button"
               onclick="resetAllData()"
-              class="bg-pmi-soft hover:bg-red-100 text-pmi-red border border-pmi-border text-xs font-bold px-3.5 py-2 rounded-xl transition"
+              class="bg-pmi-soft hover:bg-red-100 text-pmi-red border border-pmi-border text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center sm:shrink-0"
             >
               Reset Data
             </button>
@@ -218,20 +233,26 @@
             <label class="block text-xs font-bold text-gray-700 mb-1">Jumlah Token</label>
             <input type="number" id="tokenCount" value="100" min="1" max="1000" required class="w-full sm:w-36 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white" />
           </div>
-          <button type="submit" id="genTokenBtn" class="col-span-2 bg-pmi-red hover:bg-pmi-dark text-white text-xs font-bold px-4 py-2.5 rounded-xl transition">
+          <button type="submit" id="genTokenBtn" class="col-span-2 bg-pmi-red hover:bg-pmi-dark text-white text-xs font-bold px-5 py-2.5 rounded-xl transition">
             + Generate Token Sekarang
           </button>
         </form>
 
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2 border-t border-gray-100">
-          <span class="text-xs font-bold text-gray-600">Daftar Token (50 terbaru / terpakai):</span>
+        <!-- Filter & Pencarian Token -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-2 border-t border-gray-100">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-bold text-gray-600 mr-1">Filter:</span>
+            <button type="button" onclick="setTokenFilter('all')" id="filterAllBtn" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-gray-900 text-white">Semua</button>
+            <button type="button" onclick="setTokenFilter('available')" id="filterAvailBtn" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Tersedia</button>
+            <button type="button" onclick="setTokenFilter('used')" id="filterUsedBtn" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Terpakai</button>
+          </div>
           <div class="flex gap-2">
             <input
               type="text"
               id="searchInput"
               placeholder="Cari kode (misal: 9X4K)..."
               onkeyup="loadDashboard()"
-              class="w-full sm:w-auto border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono uppercase"
+              class="w-full sm:w-52 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono uppercase"
             />
             <button onclick="loadDashboard()" class="bg-gray-100 hover:bg-gray-200 border border-gray-200 px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0">
               Refresh
@@ -243,10 +264,10 @@
           <table class="w-full text-left border-collapse text-sm">
             <thead>
               <tr class="border-b border-gray-200 bg-gray-50 text-xs text-gray-600 uppercase">
-                <th class="py-2.5 px-3">Kode Token</th>
-                <th class="py-2.5 px-3">Status</th>
-                <th class="py-2.5 px-3">Waktu Digunakan</th>
-                <th class="py-2.5 px-3 text-right">Cetak</th>
+                <th class="py-2.5 px-2.5 sm:px-3">Kode Token</th>
+                <th class="py-2.5 px-2.5 sm:px-3">Status</th>
+                <th class="py-2.5 px-3 hidden sm:table-cell">Waktu Digunakan</th>
+                <th class="py-2.5 px-2.5 sm:px-3 text-right">Cetak</th>
               </tr>
             </thead>
             <tbody id="tokenTableBody" class="divide-y divide-gray-100"></tbody>
@@ -259,10 +280,11 @@
   <script>
     let adminPass = sessionStorage.getItem("pmr_admin_pass") || "";
     let currentCandidates = [];
+    let allLoadedTokens = [];
+    let tokenStatusFilter = "all";
     let btDevice = null;
     let btCharacteristic = null;
     let btCharacteristics = [];
-    let btForceWriteWithResponse = true;
 
     function escapeHtml(str) {
       return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -270,6 +292,77 @@
 
     if (adminPass) {
       loadDashboard();
+    }
+
+    function setTokenFilter(filterType) {
+      tokenStatusFilter = filterType;
+      const mapBtn = {
+        all: document.getElementById("filterAllBtn"),
+        available: document.getElementById("filterAvailBtn"),
+        used: document.getElementById("filterUsedBtn"),
+      };
+      Object.entries(mapBtn).forEach(([key, btn]) => {
+        if (!btn) return;
+        if (key === filterType) {
+          btn.className = "text-xs font-bold px-2.5 py-1 rounded-lg bg-gray-900 text-white";
+        } else {
+          btn.className = "text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200";
+        }
+      });
+      renderTokenTable();
+    }
+
+    function renderTokenTable() {
+      const tbody = document.getElementById("tokenTableBody");
+      const filtered = allLoadedTokens.filter((t) => {
+        if (tokenStatusFilter === "available") return !t.is_used;
+        if (tokenStatusFilter === "used") return Boolean(t.is_used);
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-xs text-gray-400">Tidak ada token yang sesuai filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map(
+          (t) => `
+          <tr>
+            <td class="py-2.5 px-2.5 sm:px-3 font-mono font-bold text-xs sm:text-sm text-gray-900">${escapeHtml(t.token)}</td>
+            <td class="py-2.5 px-2.5 sm:px-3">
+              ${
+                t.is_used
+                  ? '<span class="bg-gray-100 text-gray-700 border border-gray-200 text-[11px] sm:text-xs px-2 py-0.5 rounded-full font-semibold inline-block">Dipakai</span>'
+                  : '<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] sm:text-xs px-2 py-0.5 rounded-full font-semibold inline-block">Tersedia</span>'
+              }
+              <span class="block sm:hidden text-[10px] text-gray-400 mt-0.5">${t.used_at || ""}</span>
+            </td>
+            <td class="py-2.5 px-3 text-xs text-gray-500 hidden sm:table-cell">${t.used_at || "-"}</td>
+            <td class="py-2.5 px-2.5 sm:px-3 text-right whitespace-nowrap">
+              <div class="inline-flex gap-1.5">
+                <button
+                  type="button"
+                  onclick="printSingleBluetooth('${escapeHtml(t.token)}', this)"
+                  class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-3 py-2 sm:py-1.5 rounded-lg border border-blue-200 disabled:opacity-50"
+                  title="Cetak Langsung via Bluetooth"
+                >
+                  🔵 BT
+                </button>
+                <button
+                  type="button"
+                  onclick="printSingleThermal('${escapeHtml(t.token)}')"
+                  class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold px-2.5 py-2 sm:py-1.5 rounded-lg border border-gray-200"
+                  title="Cetak via Dialog Print Browser"
+                >
+                  🖨️
+                </button>
+              </div>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
     }
 
     // ==================== WEB BLUETOOTH ESC/POS (58mm) ====================
@@ -309,7 +402,7 @@
 
     async function connectBluetoothPrinter() {
       if (!navigator.bluetooth) {
-        alert("Browser ini tidak mendukung Web Bluetooth. Gunakan Google Chrome / Edge di Laptop atau HP Android, atau gunakan tombol 'Print Browser 58mm'.");
+        alert("Browser ini tidak mendukung Web Bluetooth. Gunakan Google Chrome / Edge di Laptop atau HP Android, atau gunakan tombol 'Print Browser'.");
         return;
       }
 
@@ -320,9 +413,7 @@
           "e7810a71-73ae-499d-8c15-faa9aef0c3f2",
           "0000ff00-0000-1000-8000-00805f9b34fb",
           "49535343-fe7d-4ae5-8fa9-9fafd205e455",
-          "0000ffe0-0000-1000-8000-00805f9b34fb",
-          "0000fee7-0000-1000-8000-00805f9b34fb",
-          "0000af30-0000-1000-8000-00805f9b34fb"
+          "0000ffe0-0000-1000-8000-00805f9b34fb"
         ];
 
         btDevice = await navigator.bluetooth.requestDevice({
@@ -365,7 +456,7 @@
         btn.textContent = "🔵 Ganti Printer BT";
       } else {
         dot.className = "w-2.5 h-2.5 rounded-full bg-gray-400";
-        btn.textContent = "🔵 Hubungkan Bluetooth 58mm";
+        btn.textContent = "🔵 Hubungkan BT 58mm";
       }
     }
 
@@ -379,43 +470,36 @@
       const chunks = [];
 
       const pushBytes = (...bytes) => chunks.push(new Uint8Array(bytes));
-      const pushText = (str) => chunks.push(encoder.encode(str + "\r\n"));
+      const pushText = (str) => chunks.push(encoder.encode(str + "\n"));
 
-      // Wake-up & Reset Printer
-      pushBytes(0x0A, 0x0A);
       pushBytes(ESC, 0x40);
       pushBytes(ESC, 0x61, 0x01);
 
-      // Header PMI (Bold)
       pushBytes(ESC, 0x45, 0x01);
       pushText("PMI KAB. PURBALINGGA");
       pushText("YOUTH CONFERENCE PMR 2026");
       pushBytes(ESC, 0x45, 0x00);
 
-      // 32 chars separator for 58mm paper
       pushText("--------------------------------");
       pushText(headerLabel);
-      pushBytes(0x0A);
+      pushBytes(ESC, 0x4A, 0x06);
 
-      // Token Code (Double width & height + Bold)
       pushBytes(ESC, 0x45, 0x01);
       pushBytes(GS, 0x21, 0x11);
       pushText(tokenCode);
       pushBytes(GS, 0x21, 0x00);
       pushBytes(ESC, 0x45, 0x00);
 
-      pushBytes(0x0A);
+      pushBytes(ESC, 0x4A, 0x06);
       pushText("--------------------------------");
 
-      // Single-line domain & note
       pushBytes(ESC, 0x45, 0x01);
       pushText(voteUrl);
       pushBytes(ESC, 0x45, 0x00);
       pushText("1 Token = 1 Suara | Rahasia");
       pushText("--------------------------------");
 
-      // Feed paper (4 line feeds)
-      pushBytes(0x0A, 0x0A, 0x0A, 0x0A);
+      pushBytes(ESC, 0x64, 0x03);
 
       const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
       const merged = new Uint8Array(totalLen);
@@ -427,20 +511,16 @@
       return merged;
     }
 
-    async function writePayloadToChar(char, data, preferWithResponse = true) {
+    async function writePayloadToChar(char, data) {
       const CHUNK_SIZE = 20;
       for (let i = 0; i < data.length; i += CHUNK_SIZE) {
         const slice = data.slice(i, i + CHUNK_SIZE);
-        if (preferWithResponse && char.properties.write) {
-          await char.writeValue(slice);
-        } else if (!preferWithResponse && char.properties.writeWithoutResponse) {
+        if (char.properties.writeWithoutResponse) {
           await char.writeValueWithoutResponse(slice);
-        } else if (char.properties.write) {
-          await char.writeValue(slice);
         } else {
-          await char.writeValueWithoutResponse(slice);
+          await char.writeValue(slice);
         }
-        await new Promise((r) => setTimeout(r, 40));
+        await new Promise((r) => setTimeout(r, 30));
       }
     }
 
@@ -476,28 +556,17 @@
       for (let idx = 0; idx < btCharacteristics.length; idx++) {
         const char = btCharacteristics[idx];
         const shortUuid = char.uuid.slice(0, 8);
-        const modes = [];
-        if (char.properties.write) modes.push(true);
-        if (char.properties.writeWithoutResponse) modes.push(false);
-
-        for (const withResp of modes) {
-          const modeLabel = withResp ? "ACK" : "NoResp";
-          try {
-            const msg = encoder.encode(`\r\n\x1B@TES CH#${idx + 1} (${shortUuid} ${modeLabel})\r\nOK - E-VOTING PMR 2026\r\n\r\n\r\n`);
-            await writePayloadToChar(char, msg, withResp);
-            logs.push(`✔ CH#${idx + 1} [${shortUuid}] (${modeLabel}) terkirim`);
-            await new Promise((r) => setTimeout(r, 400));
-          } catch (err) {
-            logs.push(`✖ CH#${idx + 1} [${shortUuid}] (${modeLabel}): ${err.message}`);
-          }
+        try {
+          const msg = encoder.encode(`\x1B@\x1Ba\x01TES CH#${idx + 1} (${shortUuid})\nE-VOTING PMR 2026\n\n\n`);
+          await writePayloadToChar(char, msg);
+          logs.push(`✔ CH#${idx + 1} [${shortUuid}] terkirim`);
+          await new Promise((r) => setTimeout(r, 300));
+        } catch (err) {
+          logs.push(`✖ CH#${idx + 1} [${shortUuid}]: ${err.message}`);
         }
       }
 
-      alert(
-        "Hasil Uji Saluran Bluetooth:\n\n" +
-        logs.join("\n") +
-        "\n\nJika kertas keluar bertuliskan CH# tertentu, beri tahu nomor CH tersebut (atau klik BT lagi sekarang)."
-      );
+      alert("Hasil Uji Saluran Bluetooth:\n\n" + logs.join("\n"));
     }
 
     async function sendBytesToPrinter(data) {
@@ -507,23 +576,12 @@
       let anySuccess = false;
       let lastError = null;
 
-      // Coba kirim memakai writeWithResponse (ACK) terlebih dahulu pada channel utama
       for (const char of btCharacteristics) {
         try {
-          await writePayloadToChar(char, data, btForceWriteWithResponse);
+          await writePayloadToChar(char, data);
           anySuccess = true;
-          break;
         } catch (err) {
           lastError = err;
-          // Jika ACK gagal, coba mode sebaliknya pada channel yang sama
-          try {
-            await writePayloadToChar(char, data, !btForceWriteWithResponse);
-            btForceWriteWithResponse = !btForceWriteWithResponse;
-            anySuccess = true;
-            break;
-          } catch (err2) {
-            lastError = err2;
-          }
         }
       }
 
@@ -543,7 +601,7 @@
         const bytes = buildEscPosSlip(tokenCode);
         const ok = await sendBytesToPrinter(bytes);
         if (ok && btnEl) {
-          btnEl.innerHTML = "✅ Tercetak";
+          btnEl.innerHTML = "✅ Ok";
           setTimeout(() => {
             btnEl.innerHTML = origText;
             btnEl.disabled = false;
@@ -586,7 +644,7 @@
         for (let i = 0; i < availableTokens.length; i++) {
           const bytes = buildEscPosSlip(availableTokens[i].token, i + 1);
           await sendBytesToPrinter(bytes);
-          await new Promise((r) => setTimeout(r, 250));
+          await new Promise((r) => setTimeout(r, 200));
         }
         alert(`Selesai mencetak ${availableTokens.length} struk token!`);
       } catch (err) {
@@ -662,18 +720,18 @@
                     </div>
                   </div>
                 </td>
-                <td class="py-2.5 px-3 text-xs text-gray-600 max-w-xs hidden sm:table-cell">${escapeHtml(c.vision)}</td>
+                <td class="py-2.5 px-3 text-xs text-gray-600 max-w-xs hidden md:table-cell">${escapeHtml(c.vision)}</td>
                 <td class="py-2.5 px-3 text-right whitespace-nowrap">
                   <div class="inline-flex gap-1.5">
                     <button
                       onclick="startEditCandidate(${c.id})"
-                      class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold px-2.5 py-1 rounded-lg border border-amber-200"
+                      class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold px-2.5 py-1.5 rounded-lg border border-amber-200"
                     >
                       Edit
                     </button>
                     <button
                       onclick="deleteCandidate(${c.id}, '${escapeHtml(c.name).replace(/'/g, "\\'")}')"
-                      class="text-xs bg-pmi-soft hover:bg-red-100 text-pmi-red font-bold px-2.5 py-1 rounded-lg border border-pmi-border"
+                      class="text-xs bg-pmi-soft hover:bg-red-100 text-pmi-red font-bold px-2.5 py-1.5 rounded-lg border border-pmi-border"
                     >
                       Hapus
                     </button>
@@ -685,47 +743,8 @@
             .join("");
         }
 
-        const tbody = document.getElementById("tokenTableBody");
-        if (data.tokens.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-xs text-gray-400">Belum ada token. Silakan generate di atas.</td></tr>`;
-        } else {
-          tbody.innerHTML = data.tokens
-            .map(
-              (t) => `
-              <tr>
-                <td class="py-2.5 px-3 font-mono font-bold text-gray-900">${escapeHtml(t.token)}</td>
-                <td class="py-2.5 px-3">
-                  ${
-                    t.is_used
-                      ? '<span class="bg-gray-100 text-gray-700 border border-gray-200 text-xs px-2.5 py-0.5 rounded-full font-semibold">Sudah Dipakai</span>'
-                      : '<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs px-2.5 py-0.5 rounded-full font-semibold">Tersedia</span>'
-                  }
-                </td>
-                <td class="py-2.5 px-3 text-xs text-gray-500">${t.used_at || "-"}</td>
-                <td class="py-2.5 px-3 text-right whitespace-nowrap">
-                  <div class="inline-flex gap-1.5">
-                    <button
-                      type="button"
-                      onclick="printSingleBluetooth('${escapeHtml(t.token)}', this)"
-                      class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-2.5 py-1 rounded-lg border border-blue-200 disabled:opacity-50"
-                      title="Cetak Langsung via Bluetooth"
-                    >
-                      🔵 BT
-                    </button>
-                    <button
-                      onclick="printSingleThermal('${escapeHtml(t.token)}')"
-                      class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold px-2.5 py-1 rounded-lg border border-gray-200"
-                      title="Cetak via Dialog Print Browser"
-                    >
-                      🖨️ Print
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            `
-            )
-            .join("");
-        }
+        allLoadedTokens = data.tokens || [];
+        renderTokenTable();
 
         return true;
       } catch (err) {
