@@ -254,6 +254,7 @@
     let currentCandidates = [];
     let btDevice = null;
     let btCharacteristic = null;
+    let btCharacteristics = [];
 
     function escapeHtml(str) {
       return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -264,6 +265,42 @@
     }
 
     // ==================== WEB BLUETOOTH ESC/POS (58mm) ====================
+    function sortCharacteristicsByPriority(chars) {
+      const preferredUuids = [
+        "00002af1-0000-1000-8000-00805f9b34fb", // Standar ESC/POS Print Data (18f0)
+        "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f", // Standard Thermal Printer Write
+        "49535343-8841-43f4-a8d4-ecbe34729bb3", // ISSC / Microchip Transparent UART TX
+        "0000ff02-0000-1000-8000-00805f9b34fb", // Generic Chinese Thermal Write
+        "0000ffe1-0000-1000-8000-00805f9b34fb"  // HM-10 / Serial BLE TX
+      ];
+      return chars.sort((a, b) => {
+        const idxA = preferredUuids.indexOf(a.uuid.toLowerCase());
+        const idxB = preferredUuids.indexOf(b.uuid.toLowerCase());
+        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+        if (idxA !== -1) return -1;
+        if (idxB !== -1) return 1;
+        return 0;
+      });
+    }
+
+    async function discoverAllWritableChars(server) {
+      const services = await server.getPrimaryServices();
+      const found = [];
+      for (const service of services) {
+        try {
+          const characteristics = await service.getCharacteristics();
+          for (const char of characteristics) {
+            if (char.properties.write || char.properties.writeWithoutResponse) {
+              found.push(char);
+            }
+          }
+        } catch (e) {
+          // Lewati service sistem yang terkunci
+        }
+      }
+      return sortCharacteristicsByPriority(found);
+    }
+
     async function connectBluetoothPrinter() {
       if (!navigator.bluetooth) {
         alert("Browser ini tidak mendukung Web Bluetooth. Gunakan Google Chrome / Edge di Laptop atau HP Android, atau gunakan tombol 'Print Browser 58mm'.");
@@ -276,7 +313,8 @@
           "000018f0-0000-1000-8000-00805f9b34fb",
           "e7810a71-73ae-499d-8c15-faa9aef0c3f2",
           "0000ff00-0000-1000-8000-00805f9b34fb",
-          "49535343-fe7d-4ae5-8fa9-9fafd205e455"
+          "49535343-fe7d-4ae5-8fa9-9fafd205e455",
+          "0000ffe0-0000-1000-8000-00805f9b34fb"
         ];
 
         btDevice = await navigator.bluetooth.requestDevice({
@@ -286,35 +324,20 @@
 
         btDevice.addEventListener("gattserverdisconnected", () => {
           btCharacteristic = null;
+          btCharacteristics = [];
           updateBtStatus(false, "Bluetooth Terputus");
         });
 
         updateBtStatus(false, "Koneksi...");
         const server = await btDevice.gatt.connect();
-        const services = await server.getPrimaryServices();
+        btCharacteristics = await discoverAllWritableChars(server);
 
-        let foundChar = null;
-        for (const service of services) {
-          try {
-            const characteristics = await service.getCharacteristics();
-            for (const char of characteristics) {
-              if (char.properties.write || char.properties.writeWithoutResponse) {
-                foundChar = char;
-                break;
-              }
-            }
-          } catch (e) {
-            // Lewati service sistem (seperti Generic Access / Battery) yang terkunci
-          }
-          if (foundChar) break;
-        }
-
-        if (!foundChar) {
+        if (!btCharacteristics.length) {
           throw new Error("Karakteristik tulis printer tidak ditemukan.");
         }
 
-        btCharacteristic = foundChar;
-        updateBtStatus(true, `Terhubung: ${btDevice.name || "Printer 58mm"}`);
+        btCharacteristic = btCharacteristics[0];
+        updateBtStatus(true, `Terhubung: ${btDevice.name || "Printer 58mm"} (${btCharacteristics.length} ch)`);
       } catch (err) {
         if (err.name !== "NotFoundError") {
           alert("Gagal menghubungkan Bluetooth: " + err.message);
@@ -348,7 +371,8 @@
       const chunks = [];
 
       const pushBytes = (...bytes) => chunks.push(new Uint8Array(bytes));
-      const pushText = (str) => chunks.push(encoder.encode(str + "\n"));
+      const pushText = (str) => chunks.push(encoder.encode(str + "
+"));
 
       // Init & Center align
       pushBytes(ESC, 0x40);
@@ -395,57 +419,56 @@
       return merged;
     }
 
+    async function writePayloadToChar(char, data) {
+      const CHUNK_SIZE = 20;
+      for (let i = 0; i < data.length; i += CHUNK_SIZE) {
+        const slice = data.slice(i, i + CHUNK_SIZE);
+        if (char.properties.writeWithoutResponse) {
+          await char.writeValueWithoutResponse(slice);
+        } else {
+          await char.writeValue(slice);
+        }
+        await new Promise((r) => setTimeout(r, 30));
+      }
+    }
+
     async function sendBytesToPrinter(data) {
       if (btDevice && !btDevice.gatt.connected) {
         try {
           updateBtStatus(false, "Menyambung ulang...");
           const server = await btDevice.gatt.connect();
-          const services = await server.getPrimaryServices();
-          for (const service of services) {
-            try {
-              const characteristics = await service.getCharacteristics();
-              for (const char of characteristics) {
-                if (char.properties.write || char.properties.writeWithoutResponse) {
-                  btCharacteristic = char;
-                  break;
-                }
-              }
-            } catch (e) {}
-            if (btCharacteristic) break;
-          }
-          if (btCharacteristic) {
-            updateBtStatus(true, `Terhubung: ${btDevice.name || "Printer 58mm"}`);
+          btCharacteristics = await discoverAllWritableChars(server);
+          if (btCharacteristics.length) {
+            btCharacteristic = btCharacteristics[0];
+            updateBtStatus(true, `Terhubung: ${btDevice.name || "Printer 58mm"} (${btCharacteristics.length} ch)`);
           }
         } catch (e) {
           btCharacteristic = null;
+          btCharacteristics = [];
         }
       }
 
-      if (!btCharacteristic) {
+      if (!btCharacteristics.length) {
         await connectBluetoothPrinter();
-        if (!btCharacteristic) return false;
+        if (!btCharacteristics.length) return false;
       }
 
-      const CHUNK_SIZE = 20;
-      for (let i = 0; i < data.length; i += CHUNK_SIZE) {
-        const slice = data.slice(i, i + CHUNK_SIZE);
+      // Kirim ke semua channel write yang tersedia (maks 3) agar printhead pasti menerima perintah ESC/POS
+      const targets = btCharacteristics.slice(0, 3);
+      let anySuccess = false;
+      let lastError = null;
+
+      for (const char of targets) {
         try {
-          if (btCharacteristic.properties.writeWithoutResponse) {
-            await btCharacteristic.writeValueWithoutResponse(slice);
-          } else {
-            await btCharacteristic.writeValue(slice);
-          }
-        } catch (writeErr) {
-          // Fallback ke metode write alternatif jika salah satu ditolak chip printer
-          if (btCharacteristic.properties.write) {
-            await btCharacteristic.writeValue(slice);
-          } else if (btCharacteristic.properties.writeWithoutResponse) {
-            await btCharacteristic.writeValueWithoutResponse(slice);
-          } else {
-            throw writeErr;
-          }
+          await writePayloadToChar(char, data);
+          anySuccess = true;
+        } catch (err) {
+          lastError = err;
         }
-        await new Promise((r) => setTimeout(r, 35));
+      }
+
+      if (!anySuccess && lastError) {
+        throw lastError;
       }
       return true;
     }
@@ -496,9 +519,9 @@
         return;
       }
 
-      if (!btCharacteristic) {
+      if (!btCharacteristics.length) {
         await connectBluetoothPrinter();
-        if (!btCharacteristic) return;
+        if (!btCharacteristics.length) return;
       }
 
       try {
@@ -864,7 +887,8 @@
         rows.push(`${idx + 1},${t.token},${t.is_used ? "Terpakai" : "Belum"},${t.used_at || ""}`);
       });
 
-      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob([rows.join("
+")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
