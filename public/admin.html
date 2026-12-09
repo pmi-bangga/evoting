@@ -344,8 +344,7 @@
       const chunks = [];
 
       const pushBytes = (...bytes) => chunks.push(new Uint8Array(bytes));
-      const pushText = (str) => chunks.push(encoder.encode(str + "
-"));
+      const pushText = (str) => chunks.push(encoder.encode(str + "\n"));
 
       // Init & Center align
       pushBytes(ESC, 0x40);
