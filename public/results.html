@@ -137,7 +137,7 @@ function getGoldCrownSvg(sizeClass) {
   </svg>`;
 }
 
-function renderPodiumCard(c, rank, totalVotes, count) {
+function renderPodiumCard(c, rank, totalVotes, count, forceEqual) {
   const votes = Number(c.total_votes || 0);
   const pct = totalVotes > 0 ? ((votes / totalVotes) * 100).toFixed(1) : "0.0";
   const photo = escapeHtml(resolveCandidatePhoto(c));
@@ -145,8 +145,14 @@ function renderPodiumCard(c, rank, totalVotes, count) {
   const img = (cls) => `<img src="${photo}" onerror="this.onerror=null;this.src='${fallback}'" alt="${escapeHtml(c.name)}" class="${cls} rounded-full object-cover mx-auto bg-white" />`;
 
   let col = "md:col-span-12";
-  if (count >= 3) col = rank === 1 ? "md:col-span-6 md:order-2" : rank === 2 ? "md:col-span-3 md:order-1" : "md:col-span-3 md:order-3";
-  else if (count === 2) col = rank === 1 ? "md:col-span-7 md:order-1" : "md:col-span-5 md:order-2";
+  if (forceEqual) {
+    if (count === 3) col = "md:col-span-4";
+    else if (count === 2) col = "md:col-span-6";
+  } else if (count >= 3) {
+    col = rank === 1 ? "md:col-span-6 md:order-2" : rank === 2 ? "md:col-span-3 md:order-1" : "md:col-span-3 md:order-3";
+  } else if (count === 2) {
+    col = rank === 1 ? "md:col-span-7 md:order-1" : "md:col-span-5 md:order-2";
+  }
 
   if (rank === 1) {
     const winner = votes > 0 && !isTie;
@@ -242,8 +248,9 @@ async function fetchResults() {
       : `Selamat Kepada ${leaders[0].name}!`;
 
     const topThree = ranked.slice(0, 3);
+    const noWinnerYet = top === 0 || isTie;
     podium.className = topThree.length === 1 ? "max-w-xl mx-auto" : "grid grid-cols-1 md:grid-cols-12 gap-5 items-end";
-    podium.innerHTML = topThree.map((c, i) => renderPodiumCard(c, i + 1, totalVotes, topThree.length)).join("");
+    podium.innerHTML = topThree.map((c, i) => renderPodiumCard(c, i + 1, totalVotes, topThree.length, noWinnerYet)).join("");
 
     const others = ranked.slice(3);
     runnerSection.classList.toggle("hidden", others.length === 0);
