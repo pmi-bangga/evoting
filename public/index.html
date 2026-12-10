@@ -249,7 +249,8 @@
         return;
       }
 
-      if (!confirm("Apakah Anda yakin dengan pilihan ini? Token hanya dapat digunakan satu kali.")) {
+      const pilihan = document.getElementById("mobileSelectedName").textContent;
+      if (!confirm(`Anda memilih ${pilihan}. Yakin? Token hanya dapat digunakan satu kali.`)) {
         return;
       }
 
