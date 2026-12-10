@@ -3,27 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>E-Voting Youth Conference PMR 2026 - Palang Merah Indonesia</title>
+  <title>Panel Admin Panitia - E-Voting PMR 2026</title>
   <link rel="icon" type="image/x-icon" href="/img/favicon.ico" />
   <link rel="apple-touch-icon" href="/img/logo-pmi.png" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-          },
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
           colors: {
-            pmi: {
-              red: '#E30613',
-              dark: '#B8000B',
-              soft: '#FFF1F2',
-              border: '#FECDD3',
-            }
+            pmi: { red: '#E30613', dark: '#B8000B', soft: '#FFF1F2', border: '#FECDD3' }
           }
         }
       }
@@ -32,258 +23,1168 @@
 </head>
 <body class="bg-[#F8F9FA] min-h-screen text-gray-800 font-sans antialiased">
   <div class="bg-pmi-red h-1.5 w-full"></div>
-  <header class="bg-white border-b border-gray-200 sticky top-0 z-20 shadow-xs">
-    <div class="max-w-4xl mx-auto py-2.5 px-3.5 sm:px-6 flex items-center justify-between gap-2.5">
+  <header class="bg-white border-b border-gray-200 py-2.5 px-3.5 sm:px-6 shadow-xs sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2.5">
       <div class="flex items-center gap-2.5 sm:gap-4 min-w-0">
         <img src="/img/logo-pmi.png" alt="Palang Merah Indonesia" class="h-8 sm:h-11 w-auto object-contain shrink-0" />
         <div class="border-l border-gray-200 pl-2.5 sm:pl-4">
-          <span class="text-[9px] sm:text-[11px] font-extrabold uppercase tracking-wider text-pmi-red block leading-none">
-            E-Voting • PMI Kab. Purbalingga
+          <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-pmi-red block leading-none">
+            Panitia IT • PMI Purbalingga
           </span>
-          <h1 class="text-xs sm:text-base md:text-lg font-extrabold text-gray-900 leading-tight mt-0.5 whitespace-normal break-words">
-            Youth Conference PMR 2026
+          <h1 class="text-xs sm:text-base font-extrabold text-gray-900 mt-0.5 leading-tight whitespace-normal break-words">
+            Panel Kontrol E-Voting PMR 2026
           </h1>
         </div>
       </div>
-      <span class="inline-flex items-center gap-1.5 bg-pmi-soft text-pmi-red text-[10px] sm:text-xs font-bold px-2.5 py-1.5 rounded-full border border-pmi-border shrink-0">
-        <span class="w-1.5 h-1.5 rounded-full bg-pmi-red animate-pulse"></span>
-        <span>Bilik Suara</span>
-      </span>
-    </div>
-  </header>
-
-  <main class="max-w-4xl mx-auto p-4 mt-1 sm:mt-2 pb-28 sm:pb-16">
-    <div id="alertBox" class="hidden mb-5 p-4 rounded-xl text-sm font-medium bg-red-50 text-pmi-dark border border-red-200 flex items-start gap-2.5">
-      <span class="font-bold shrink-0">!</span>
-      <span id="alertText"></span>
-    </div>
-
-    <div id="successScreen" class="hidden bg-white p-7 sm:p-10 rounded-2xl shadow-xs border border-gray-200 text-center space-y-4">
-      <div class="w-16 h-16 bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-full flex items-center justify-center mx-auto text-3xl font-bold">
-        ✓
-      </div>
-      <h2 class="text-xl font-extrabold text-gray-900">Suara Anda Sah Tercatat</h2>
-      <p class="text-sm text-gray-600 max-w-md mx-auto leading-relaxed">
-        Terima kasih telah berpartisipasi dalam <strong>Youth Conference PMR 2026</strong>. Token pemilih Anda otomatis dinonaktifkan untuk menjaga kerahasiaan dan keabsahan pemilihan.
-      </p>
-      <div class="pt-4">
-        <button
-          type="button"
-          onclick="resetForNextVoter()"
-          class="w-full sm:w-auto bg-gray-900 hover:bg-gray-800 text-white text-xs sm:text-sm font-bold px-6 py-3.5 rounded-xl transition"
-        >
-          Selesai / Pemilih Berikutnya
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <a href="/" target="_blank" class="hidden md:inline-flex text-xs font-semibold bg-gray-50 hover:bg-gray-100 text-gray-700 px-3 py-2 rounded-lg border border-gray-200">
+          Bilik Suara ↗
+        </a>
+        <a href="/results" target="_blank" class="hidden sm:inline-flex text-xs font-semibold bg-gray-50 hover:bg-gray-100 text-gray-700 px-3 py-2 rounded-lg border border-gray-200">
+          Live Count ↗
+        </a>
+        <button id="logoutBtn" onclick="logout()" class="hidden text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-gray-200">
+          Keluar
         </button>
       </div>
     </div>
+  </header>
 
-    <form id="voteForm" class="space-y-5 sm:space-y-6">
-      <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200">
-        <div class="flex items-center gap-2 mb-1">
-          <span class="bg-pmi-red text-white text-xs font-bold w-5 h-5 rounded-full inline-flex items-center justify-center shrink-0">1</span>
-          <label for="tokenInput" class="text-sm font-bold text-gray-900">
-            Masukkan Kode Token Pemilih
-          </label>
-        </div>
-        <p class="text-xs text-gray-500 mb-3.5 pl-7">
-          Masukkan kode unik yang tertera pada struk token panitia (1 token hanya berlaku 1 kali).
-        </p>
-        <div class="sm:pl-7">
-          <input
-            type="text"
-            id="tokenInput"
-            placeholder="PMR-XXXXXX"
-            autocomplete="off"
-            autocapitalize="characters"
-            spellcheck="false"
-            required
-            class="w-full border border-gray-300 rounded-xl px-4 py-3 text-base sm:text-lg font-mono font-bold uppercase tracking-widest text-gray-900 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red focus:border-pmi-red transition"
-          />
-        </div>
-      </div>
+  <main class="max-w-5xl mx-auto p-4 sm:p-6 mt-2 sm:mt-4 pb-12">
+    <div id="loginSection" class="max-w-md mx-auto bg-white p-6 sm:p-7 rounded-2xl shadow-xs border border-gray-200 mt-4">
+      <h2 class="text-base font-extrabold text-gray-900 mb-1">Autentikasi Panitia</h2>
+      <p class="text-xs text-gray-500 mb-4">Masukkan password admin yang diatur pada Cloudflare Pages.</p>
+      <form id="loginForm" class="space-y-4">
+        <input
+          type="password"
+          id="passwordInput"
+          placeholder="Password Admin"
+          required
+          class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pmi-red"
+        />
+        <p id="loginError" class="hidden text-xs text-pmi-red font-semibold"></p>
+        <button type="submit" class="w-full bg-pmi-red hover:bg-pmi-dark text-white font-bold py-3 rounded-xl text-sm transition">
+          Masuk ke Panel Kontrol
+        </button>
+      </form>
+    </div>
 
-      <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200">
-        <div class="flex items-center justify-between gap-2 mb-4">
-          <div class="flex items-center gap-2">
-            <span class="bg-pmi-red text-white text-xs font-bold w-5 h-5 rounded-full inline-flex items-center justify-center shrink-0">2</span>
-            <h2 class="text-sm font-bold text-gray-900">Pilih Kandidat Pilihan Anda</h2>
+    <div id="dashboardSection" class="hidden space-y-5 sm:space-y-6">
+      <!-- Status Bilik Suara -->
+      <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <p class="text-xs text-gray-500 uppercase font-bold tracking-wider">Status Bilik Suara Saat Ini</p>
+          <div class="flex flex-wrap items-center gap-2 mt-1.5">
+            <span id="statusBadge" class="px-3 py-1 rounded-full text-xs font-extrabold">MEMUAT...</span>
+            <span id="statsText" class="text-xs sm:text-sm font-medium text-gray-600"></span>
           </div>
-          <span id="selectedHint" class="text-xs font-semibold text-gray-400">Belum dipilih</span>
         </div>
-
-        <div id="candidateList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
-          <p class="text-sm text-gray-500">Memuat daftar kandidat...</p>
-        </div>
-      </div>
-
-      <!-- Sticky Submit Bar di Mobile, Normal di Desktop -->
-      <div class="fixed bottom-0 left-0 right-0 z-20 bg-white/95 backdrop-blur border-t border-gray-200 p-3.5 sm:static sm:bg-transparent sm:border-0 sm:p-0">
-        <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
-          <div class="sm:hidden min-w-0">
-            <span class="text-[10px] uppercase font-bold text-gray-400 block">Pilihan Anda:</span>
-            <span id="mobileSelectedName" class="text-xs font-extrabold text-gray-800 truncate block">Klik salah satu kandidat</span>
-          </div>
+        <div class="grid grid-cols-2 sm:flex gap-2.5">
           <button
-            type="submit"
-            id="submitBtn"
-            class="shrink-0 sm:w-full bg-pmi-red hover:bg-pmi-dark text-white font-bold px-5 py-3.5 sm:py-4 rounded-xl shadow-sm transition duration-150 disabled:opacity-50 tracking-wide text-xs sm:text-base"
+            onclick="toggleVoting(true)"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition text-center"
           >
-            Kirim Pilihan Saya
+            Buka Sesi
+          </button>
+          <button
+            onclick="toggleVoting(false)"
+            class="bg-pmi-red hover:bg-pmi-dark text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition text-center"
+          >
+            Tutup Sesi
           </button>
         </div>
       </div>
-    </form>
-  </main>
 
-  <footer class="text-center text-xs text-gray-400 pb-24 sm:pb-8 px-4">
-    Panitia Youth Conference PMR 2026 • Palang Merah Indonesia Kabupaten Purbalingga
-  </footer>
+      <!-- Kelola Kandidat -->
+      <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-gray-900">Kelola Daftar Kandidat</h2>
+            <p class="text-xs text-gray-500">Tambah atau edit data calon. Kosongkan URL foto untuk memakai avatar otomatis.</p>
+          </div>
+          <span id="editModeBadge" class="hidden bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold px-3 py-1 rounded-full">
+            Mode Edit Kandidat
+          </span>
+        </div>
 
-  <script>
-    let selectedCandidateId = null;
+        <form id="candidateForm" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 bg-gray-50 p-4 rounded-xl border border-gray-200">
+          <input type="hidden" id="editCandId" value="" />
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Nomor Urut *</label>
+            <input type="number" id="candNumber" min="1" placeholder="1" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Nama Lengkap Calon *</label>
+            <input type="text" id="candName" placeholder="Contoh: Budi Santoso" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Asal Sekolah / Kontingen *</label>
+            <input type="text" id="candSchool" placeholder="Contoh: PMR Wira SMAN 1" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">URL Foto (Opsional)</label>
+            <input type="text" id="candPhoto" placeholder="/img/calon1.jpg atau https://..." class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-gray-700 mb-1">Visi / Misi Singkat *</label>
+            <textarea id="candVision" rows="2" placeholder="Tuliskan visi singkat kandidat..." required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red"></textarea>
+          </div>
+          <div class="md:col-span-2 flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              id="cancelEditBtn"
+              onclick="cancelEditCandidate()"
+              class="hidden w-full sm:w-auto bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 text-xs font-bold px-4 py-2.5 rounded-xl transition"
+            >
+              Batal Edit
+            </button>
+            <button
+              type="submit"
+              id="saveCandBtn"
+              class="w-full sm:w-auto bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition"
+            >
+              + Simpan Kandidat
+            </button>
+          </div>
+        </form>
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-gray-200 bg-gray-50 text-xs text-gray-600 uppercase">
+                <th class="py-2.5 px-3 w-12">No</th>
+                <th class="py-2.5 px-3">Kandidat</th>
+                <th class="py-2.5 px-3 hidden md:table-cell">Visi</th>
+                <th class="py-2.5 px-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="candidateTableBody" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
 
-    function showError(message) {
-      const box = document.getElementById("alertBox");
-      document.getElementById("alertText").textContent = message;
-      box.classList.remove("hidden");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function hideError() {
-      document.getElementById("alertBox").classList.add("hidden");
-    }
-
-    function resetForNextVoter() {
-      document.getElementById("successScreen").classList.add("hidden");
-      document.getElementById("voteForm").classList.remove("hidden");
-      document.getElementById("voteForm").reset();
-      selectedCandidateId = null;
-      document.getElementById("selectedHint").textContent = "Belum dipilih";
-      document.getElementById("selectedHint").className = "text-xs font-semibold text-gray-400";
-      document.getElementById("mobileSelectedName").textContent = "Klik salah satu kandidat";
-      hideError();
-      loadCandidates();
-    }
-
-    async function loadCandidates() {
-      const container = document.getElementById("candidateList");
-      try {
-        const res = await fetch("/api/candidates");
-        const json = await res.json();
-        if (!json.success) throw new Error(json.error);
-
-        if (json.data.length === 0) {
-          container.innerHTML = `<p class="text-sm text-gray-500 col-span-2 bg-gray-50 p-4 rounded-xl border border-dashed text-center">Daftar kandidat belum ditetapkan oleh panitia.</p>`;
-          return;
-        }
-
-        container.innerHTML = json.data
-          .map(
-            (c) => `
-          <div
-            onclick="selectCandidate(${c.id}, '${escapeHtml(c.name).replace(/'/g, "\\'")}', ${c.number}, this)"
-            class="candidate-card relative cursor-pointer bg-white rounded-xl border-2 border-gray-200 p-4 hover:border-red-300 transition flex flex-col justify-between"
-          >
+      <!-- Generator & Cetak Token -->
+      <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 space-y-5">
+        <div class="flex flex-col gap-3.5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
-              <div class="flex items-center gap-3.5 mb-3">
-                <img src="${escapeHtml(c.photo_url)}" alt="${escapeHtml(c.name)}" class="w-16 h-16 sm:w-18 sm:h-18 rounded-full object-cover border-2 border-gray-100 shrink-0" />
-                <div class="min-w-0">
-                  <span class="inline-block bg-pmi-soft text-pmi-red border border-pmi-border text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
-                    No. Urut ${c.number}
-                  </span>
-                  <h3 class="font-bold text-gray-900 text-base mt-1 leading-snug">${escapeHtml(c.name)}</h3>
-                  <p class="text-xs text-gray-500 font-medium truncate">${escapeHtml(c.school)}</p>
-                </div>
-              </div>
-              <div class="text-xs text-gray-600 bg-gray-50 p-3 rounded-lg border border-gray-100 leading-relaxed">
-                <span class="font-bold text-gray-800">Visi:</span> ${escapeHtml(c.vision)}
-              </div>
+              <h2 class="text-base font-extrabold text-gray-900">Generator & Cetak Token Pemilih</h2>
+              <p class="text-xs text-gray-500">Token yang sudah dicetak otomatis ditandai, tetapi tetap bisa dicetak ulang kapan saja.</p>
             </div>
-            <div class="mt-3.5 pt-2.5 border-t border-gray-100 text-center text-xs font-bold text-gray-400 select-label">
-              Ketuk kartu untuk memilih
+            <div class="flex items-center gap-2 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl self-start sm:self-auto">
+              <span id="btStatusDot" class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>
+              <span id="btStatusText" class="text-xs font-bold text-blue-900">Bluetooth Belum Terhubung</span>
             </div>
           </div>
-        `
-          )
-          .join("");
+
+          <!-- Toolbar Aksi Terpisah Aman vs Reset -->
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-1">
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+              <button
+                type="button"
+                id="connectBtBtn"
+                onclick="connectBluetoothPrinter()"
+                class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center"
+              >
+                🔵 Hubungkan BT 58mm
+              </button>
+              <button
+                type="button"
+                onclick="testBluetoothChannels()"
+                class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center"
+              >
+                🧪 Tes Print BT
+              </button>
+              <button
+                type="button"
+                onclick="printAllAvailableBluetooth()"
+                class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center"
+              >
+                ⚡ Cetak Massal BT
+              </button>
+              <button
+                type="button"
+                onclick="printThermalTokens('58mm')"
+                class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center"
+              >
+                🖨️ Print Browser
+              </button>
+              <button
+                type="button"
+                onclick="downloadTokensCSV()"
+                class="col-span-2 sm:col-span-1 bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center"
+              >
+                Unduh CSV
+              </button>
+            </div>
+
+            <div class="flex gap-2 sm:shrink-0">
+              <button
+                type="button"
+                onclick="clearPrintedMarks()"
+                class="flex-1 sm:flex-initial bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200 text-xs font-bold px-3 py-2.5 rounded-xl transition text-center"
+                title="Hapus tanda tercetak di browser ini"
+              >
+                Hapus Tanda Cetak
+              </button>
+              <button
+                type="button"
+                onclick="resetAllData()"
+                class="flex-1 sm:flex-initial bg-pmi-soft hover:bg-red-100 text-pmi-red border border-pmi-border text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center"
+              >
+                Reset Data
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <form id="generateTokenForm" class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-end gap-3 bg-gray-50 p-4 rounded-xl border border-gray-200">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Awalan (Prefix)</label>
+            <input type="text" id="tokenPrefix" value="PMR-" maxlength="8" required class="w-full sm:w-32 border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono uppercase bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Jumlah Token</label>
+            <input type="number" id="tokenCount" value="100" min="1" max="1000" required class="w-full sm:w-36 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white" />
+          </div>
+          <button type="submit" id="genTokenBtn" class="col-span-2 bg-pmi-red hover:bg-pmi-dark text-white text-xs font-bold px-5 py-2.5 rounded-xl transition">
+            + Generate Token Sekarang
+          </button>
+        </form>
+
+        <!-- Filter & Pencarian Token -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-2 border-t border-gray-100">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-bold text-gray-600 mr-1">Filter:</span>
+            <button type="button" onclick="setTokenFilter('all')" id="filterAllBtn" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-gray-900 text-white">Semua</button>
+            <button type="button" onclick="setTokenFilter('unprinted')" id="filterUnprintedBtn" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Belum Dicetak</button>
+            <button type="button" onclick="setTokenFilter('printed')" id="filterPrintedBtn" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Sudah Dicetak</button>
+            <button type="button" onclick="setTokenFilter('available')" id="filterAvailBtn" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Tersedia</button>
+            <button type="button" onclick="setTokenFilter('used')" id="filterUsedBtn" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Terpakai</button>
+          </div>
+          <div class="flex gap-2">
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Cari kode (misal: 9X4K)..."
+              onkeyup="loadDashboard()"
+              class="w-full sm:w-52 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono uppercase"
+            />
+            <button onclick="loadDashboard()" class="bg-gray-100 hover:bg-gray-200 border border-gray-200 px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0">
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-gray-200 bg-gray-50 text-xs text-gray-600 uppercase">
+                <th class="py-2.5 px-2.5 sm:px-3">Kode Token</th>
+                <th class="py-2.5 px-2.5 sm:px-3">Status & Cetak</th>
+                <th class="py-2.5 px-3 hidden sm:table-cell">Waktu Digunakan</th>
+                <th class="py-2.5 px-2.5 sm:px-3 text-right">Aksi Cetak</th>
+              </tr>
+            </thead>
+            <tbody id="tokenTableBody" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const PRINTED_STORAGE_KEY = "pmr_printed_tokens_v1";
+    let adminPass = sessionStorage.getItem("pmr_admin_pass") || "";
+    let currentCandidates = [];
+    let allLoadedTokens = [];
+    let tokenStatusFilter = "all";
+    let btDevice = null;
+    let btCharacteristic = null;
+    let btCharacteristics = [];
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // ==================== PELACAKAN TOKEN TERCETAK (LOCALSTORAGE) ====================
+    function getPrintedMap() {
+      try {
+        return JSON.parse(localStorage.getItem(PRINTED_STORAGE_KEY) || "{}");
       } catch (e) {
-        container.innerHTML = `<p class="text-pmi-red text-sm col-span-2">Gagal memuat data kandidat. Periksa koneksi internet Anda.</p>`;
+        return {};
       }
     }
 
-    function selectCandidate(id, name, number, cardEl) {
-      selectedCandidateId = id;
-      hideError();
+    function markTokenAsPrinted(tokenCode) {
+      const map = getPrintedMap();
+      const prev = map[tokenCode] || { count: 0 };
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      map[tokenCode] = {
+        count: (prev.count || 0) + 1,
+        lastPrintedAt: timeStr,
+      };
+      localStorage.setItem(PRINTED_STORAGE_KEY, JSON.stringify(map));
+    }
 
-      const hint = document.getElementById("selectedHint");
-      hint.textContent = `Terpilih: #${number}`;
-      hint.className = "text-xs font-extrabold text-pmi-red";
-      document.getElementById("mobileSelectedName").textContent = `#${number} • ${name}`;
+    function clearPrintedMarks() {
+      if (!confirm("Hapus semua tanda 'Sudah Dicetak' pada browser ini? (Data token di server tidak terpengaruh)")) {
+        return;
+      }
+      localStorage.removeItem(PRINTED_STORAGE_KEY);
+      renderTokenTable();
+    }
+    // =================================================================================
 
-      document.querySelectorAll(".candidate-card").forEach((el) => {
-        el.classList.remove("border-pmi-red", "bg-pmi-soft/40", "ring-2", "ring-pmi-red/20");
-        el.classList.add("border-gray-200", "bg-white");
-        el.querySelector(".select-label").textContent = "Ketuk kartu untuk memilih";
-        el.querySelector(".select-label").classList.remove("text-pmi-red");
-        el.querySelector(".select-label").classList.add("text-gray-400");
+    if (adminPass) {
+      loadDashboard();
+    }
+
+    function setTokenFilter(filterType) {
+      tokenStatusFilter = filterType;
+      const mapBtn = {
+        all: document.getElementById("filterAllBtn"),
+        unprinted: document.getElementById("filterUnprintedBtn"),
+        printed: document.getElementById("filterPrintedBtn"),
+        available: document.getElementById("filterAvailBtn"),
+        used: document.getElementById("filterUsedBtn"),
+      };
+      Object.entries(mapBtn).forEach(([key, btn]) => {
+        if (!btn) return;
+        if (key === filterType) {
+          btn.className = "text-xs font-bold px-2.5 py-1 rounded-lg bg-gray-900 text-white";
+        } else {
+          btn.className = "text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200";
+        }
       });
-      cardEl.classList.remove("border-gray-200", "bg-white");
-      cardEl.classList.add("border-pmi-red", "bg-pmi-soft/40", "ring-2", "ring-pmi-red/20");
-      cardEl.querySelector(".select-label").textContent = "✓ Kandidat Terpilih";
-      cardEl.querySelector(".select-label").classList.remove("text-gray-400");
-      cardEl.querySelector(".select-label").classList.add("text-pmi-red");
+      renderTokenTable();
     }
 
-    document.getElementById("voteForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      hideError();
-      const token = document.getElementById("tokenInput").value.trim();
-      const btn = document.getElementById("submitBtn");
+    function renderTokenTable() {
+      const tbody = document.getElementById("tokenTableBody");
+      const printedMap = getPrintedMap();
 
-      if (!selectedCandidateId) {
-        showError("Silakan pilih salah satu kartu kandidat terlebih dahulu.");
+      const filtered = allLoadedTokens.filter((t) => {
+        const isPrinted = Boolean(printedMap[t.token]);
+        if (tokenStatusFilter === "unprinted") return !isPrinted && !t.is_used;
+        if (tokenStatusFilter === "printed") return isPrinted;
+        if (tokenStatusFilter === "available") return !t.is_used;
+        if (tokenStatusFilter === "used") return Boolean(t.is_used);
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-xs text-gray-400">Tidak ada token yang sesuai filter.</td></tr>`;
         return;
       }
 
-      if (!confirm("Apakah Anda yakin dengan pilihan ini? Token hanya dapat digunakan satu kali.")) {
+      tbody.innerHTML = filtered
+        .map((t) => {
+          const printInfo = printedMap[t.token];
+          const isPrinted = Boolean(printInfo);
+          const printedBadge = isPrinted
+            ? `<span class="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full font-bold inline-block" title="Terakhir dicetak pukul ${escapeHtml(printInfo.lastPrintedAt || '')}">🖨️ Tercetak${printInfo.count > 1 ? ` (${printInfo.count}x)` : ""}</span>`
+            : `<span class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full font-semibold inline-block">Belum Dicetak</span>`;
+
+          const btBtnClass = isPrinted
+            ? "text-xs bg-gray-100 hover:bg-blue-100 text-gray-700 hover:text-blue-700 font-bold px-3 py-2 sm:py-1.5 rounded-lg border border-gray-300 disabled:opacity-50"
+            : "text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-3 py-2 sm:py-1.5 rounded-lg border border-blue-200 disabled:opacity-50";
+
+          const btBtnLabel = isPrinted ? "🔁 BT" : "🔵 BT";
+
+          return `
+          <tr class="${isPrinted ? "bg-gray-50/60" : ""}">
+            <td class="py-2.5 px-2.5 sm:px-3 font-mono font-bold text-xs sm:text-sm text-gray-900">${escapeHtml(t.token)}</td>
+            <td class="py-2.5 px-2.5 sm:px-3">
+              <div class="flex flex-wrap items-center gap-1">
+                ${
+                  t.is_used
+                    ? '<span class="bg-gray-100 text-gray-700 border border-gray-200 text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-semibold inline-block">Dipakai</span>'
+                    : '<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-semibold inline-block">Tersedia</span>'
+                }
+                ${printedBadge}
+              </div>
+              <span class="block sm:hidden text-[10px] text-gray-400 mt-0.5">${t.used_at || ""}</span>
+            </td>
+            <td class="py-2.5 px-3 text-xs text-gray-500 hidden sm:table-cell">${t.used_at || "-"}</td>
+            <td class="py-2.5 px-2.5 sm:px-3 text-right whitespace-nowrap">
+              <div class="inline-flex gap-1.5">
+                <button
+                  type="button"
+                  onclick="printSingleBluetooth('${escapeHtml(t.token)}', this)"
+                  class="${btBtnClass}"
+                  title="${isPrinted ? "Cetak Ulang via Bluetooth" : "Cetak Langsung via Bluetooth"}"
+                >
+                  ${btBtnLabel}
+                </button>
+                <button
+                  type="button"
+                  onclick="printSingleThermal('${escapeHtml(t.token)}')"
+                  class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold px-2.5 py-2 sm:py-1.5 rounded-lg border border-gray-200"
+                  title="Cetak via Dialog Print Browser"
+                >
+                  🖨️
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+        })
+        .join("");
+    }
+
+    // ==================== WEB BLUETOOTH ESC/POS (58mm) ====================
+    function sortCharacteristicsByPriority(chars) {
+      const preferredUuids = [
+        "00002af1-0000-1000-8000-00805f9b34fb",
+        "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f",
+        "49535343-8841-43f4-a8d4-ecbe34729bb3",
+        "0000ff02-0000-1000-8000-00805f9b34fb",
+        "0000ffe1-0000-1000-8000-00805f9b34fb"
+      ];
+      return chars.sort((a, b) => {
+        const idxA = preferredUuids.indexOf(a.uuid.toLowerCase());
+        const idxB = preferredUuids.indexOf(b.uuid.toLowerCase());
+        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+        if (idxA !== -1) return -1;
+        if (idxB !== -1) return 1;
+        return 0;
+      });
+    }
+
+    async function discoverAllWritableChars(server) {
+      const services = await server.getPrimaryServices();
+      const found = [];
+      for (const service of services) {
+        try {
+          const characteristics = await service.getCharacteristics();
+          for (const char of characteristics) {
+            if (char.properties.write || char.properties.writeWithoutResponse) {
+              found.push(char);
+            }
+          }
+        } catch (e) {}
+      }
+      return sortCharacteristicsByPriority(found);
+    }
+
+    async function connectBluetoothPrinter() {
+      if (!navigator.bluetooth) {
+        alert("Browser ini tidak mendukung Web Bluetooth. Gunakan Google Chrome / Edge di Laptop atau HP Android, atau gunakan tombol 'Print Browser'.");
         return;
       }
-
-      btn.disabled = true;
-      btn.textContent = "Memproses...";
 
       try {
-        const res = await fetch("/api/vote", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token, candidate_id: selectedCandidateId }),
-        });
-        const data = await res.json();
+        updateBtStatus(false, "Mencari...");
+        const targetServices = [
+          "000018f0-0000-1000-8000-00805f9b34fb",
+          "e7810a71-73ae-499d-8c15-faa9aef0c3f2",
+          "0000ff00-0000-1000-8000-00805f9b34fb",
+          "49535343-fe7d-4ae5-8fa9-9fafd205e455",
+          "0000ffe0-0000-1000-8000-00805f9b34fb"
+        ];
 
-        if (data.success) {
-          document.getElementById("voteForm").classList.add("hidden");
-          document.getElementById("successScreen").classList.remove("hidden");
-          window.scrollTo({ top: 0, behavior: "smooth" });
+        btDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: targetServices
+        });
+
+        btDevice.addEventListener("gattserverdisconnected", () => {
+          btCharacteristic = null;
+          btCharacteristics = [];
+          updateBtStatus(false, "Bluetooth Terputus");
+        });
+
+        updateBtStatus(false, "Koneksi...");
+        const server = await btDevice.gatt.connect();
+        btCharacteristics = await discoverAllWritableChars(server);
+
+        if (!btCharacteristics.length) {
+          throw new Error("Karakteristik tulis printer tidak ditemukan.");
+        }
+
+        btCharacteristic = null;
+        updateBtStatus(true, `Terhubung: ${btDevice.name || "Printer 58mm"} (${btCharacteristics.length} ch)`);
+      } catch (err) {
+        if (err.name !== "NotFoundError") {
+          alert("Gagal menghubungkan Bluetooth: " + err.message);
+        }
+        updateBtStatus(false, "Bluetooth Belum Terhubung");
+      }
+    }
+
+    function updateBtStatus(connected, text) {
+      const dot = document.getElementById("btStatusDot");
+      const label = document.getElementById("btStatusText");
+      const btn = document.getElementById("connectBtBtn");
+      label.textContent = text;
+
+      if (connected) {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
+        btn.textContent = "🔵 Ganti Printer BT";
+      } else {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-gray-400";
+        btn.textContent = "🔵 Hubungkan BT 58mm";
+      }
+    }
+
+    function buildEscPosSlip(tokenCode, indexNumber = null) {
+      const encoder = new TextEncoder();
+      const voteUrl = window.location.origin.replace(/^https?:\/\//, "");
+      const headerLabel = indexNumber ? `KODE TOKEN PEMILIH (#${indexNumber})` : "KODE TOKEN PEMILIH";
+
+      const ESC = 0x1B;
+      const GS = 0x1D;
+      const chunks = [];
+
+      const pushBytes = (...bytes) => chunks.push(new Uint8Array(bytes));
+      const pushText = (str) => chunks.push(encoder.encode(str + "\n"));
+
+      pushBytes(ESC, 0x40);
+      pushBytes(ESC, 0x61, 0x01);
+
+      pushBytes(ESC, 0x45, 0x01);
+      pushText("PMI KAB. PURBALINGGA");
+      pushText("YOUTH CONFERENCE PMR 2026");
+      pushBytes(ESC, 0x45, 0x00);
+
+      pushText("--------------------------------");
+      pushText(headerLabel);
+      pushBytes(ESC, 0x4A, 0x06);
+
+      pushBytes(ESC, 0x45, 0x01);
+      pushBytes(GS, 0x21, 0x11);
+      pushText(tokenCode);
+      pushBytes(GS, 0x21, 0x00);
+      pushBytes(ESC, 0x45, 0x00);
+
+      pushBytes(ESC, 0x4A, 0x06);
+      pushText("--------------------------------");
+
+      pushBytes(ESC, 0x45, 0x01);
+      pushText(voteUrl);
+      pushBytes(ESC, 0x45, 0x00);
+      pushText("1 Token = 1 Suara | Rahasia");
+      pushText("--------------------------------");
+
+      pushBytes(ESC, 0x64, 0x03);
+
+      const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
+      const merged = new Uint8Array(totalLen);
+      let offset = 0;
+      for (const c of chunks) {
+        merged.set(c, offset);
+        offset += c.length;
+      }
+      return merged;
+    }
+
+    async function writePayloadToChar(char, data) {
+      const CHUNK_SIZE = 20;
+      for (let i = 0; i < data.length; i += CHUNK_SIZE) {
+        const slice = data.slice(i, i + CHUNK_SIZE);
+        if (char.properties.writeWithoutResponse) {
+          await char.writeValueWithoutResponse(slice);
         } else {
-          showError(data.message);
+          await char.writeValue(slice);
+        }
+        await new Promise((r) => setTimeout(r, 30));
+      }
+    }
+
+    async function ensureBtConnected() {
+      if (btDevice && !btDevice.gatt.connected) {
+        try {
+          updateBtStatus(false, "Menyambung ulang...");
+          const server = await btDevice.gatt.connect();
+          btCharacteristics = await discoverAllWritableChars(server);
+          btCharacteristic = null;
+          if (btCharacteristics.length) {
+            updateBtStatus(true, `Terhubung: ${btDevice.name || "Printer 58mm"} (${btCharacteristics.length} ch)`);
+          }
+        } catch (e) {
+          btCharacteristic = null;
+          btCharacteristics = [];
+        }
+      }
+
+      if (!btCharacteristics.length) {
+        await connectBluetoothPrinter();
+      }
+      return btCharacteristics.length > 0;
+    }
+
+    async function testBluetoothChannels() {
+      const ready = await ensureBtConnected();
+      if (!ready) return;
+
+      const encoder = new TextEncoder();
+      const logs = [];
+
+      for (let idx = 0; idx < btCharacteristics.length; idx++) {
+        const char = btCharacteristics[idx];
+        const shortUuid = char.uuid.slice(0, 8);
+        try {
+          const msg = encoder.encode(`\x1B@\x1Ba\x01TES CH#${idx + 1} (${shortUuid})\nE-VOTING PMR 2026\n\n\n`);
+          await writePayloadToChar(char, msg);
+          logs.push(`✔ CH#${idx + 1} [${shortUuid}] terkirim`);
+          await new Promise((r) => setTimeout(r, 300));
+        } catch (err) {
+          logs.push(`✖ CH#${idx + 1} [${shortUuid}]: ${err.message}`);
+        }
+      }
+
+      alert("Hasil Uji Saluran Bluetooth:\n\n" + logs.join("\n"));
+    }
+
+    async function sendBytesToPrinter(data) {
+      const ready = await ensureBtConnected();
+      if (!ready) return false;
+
+      if (btCharacteristic) {
+        try {
+          await writePayloadToChar(btCharacteristic, data);
+          return true;
+        } catch (err) {
+          btCharacteristic = null;
+        }
+      }
+
+      let lastError = null;
+      for (const char of btCharacteristics) {
+        try {
+          await writePayloadToChar(char, data);
+          btCharacteristic = char;
+          return true;
+        } catch (err) {
+          lastError = err;
+        }
+      }
+
+      if (lastError) {
+        throw lastError;
+      }
+      return false;
+    }
+
+    async function printSingleBluetooth(tokenCode, btnEl = null) {
+      const printedMap = getPrintedMap();
+      if (printedMap[tokenCode]) {
+        const proceed = confirm(
+          `Token ${tokenCode} sudah pernah dicetak (${printedMap[tokenCode].count}x).\nTetap cetak ulang sekarang?`
+        );
+        if (!proceed) return;
+      }
+
+      const origText = btnEl ? btnEl.innerHTML : "🔵 BT";
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = "⏳...";
+      }
+      try {
+        const bytes = buildEscPosSlip(tokenCode);
+        const ok = await sendBytesToPrinter(bytes);
+        if (ok) {
+          markTokenAsPrinted(tokenCode);
+          renderTokenTable();
+          return;
         }
       } catch (err) {
-        showError("Koneksi bermasalah. Silakan coba klik kirim kembali.");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Kirim Pilihan Saya";
+        alert("Gagal mencetak via Bluetooth: " + err.message);
+      }
+      if (btnEl) {
+        btnEl.innerHTML = origText;
+        btnEl.disabled = false;
+      }
+    }
+
+    async function printAllAvailableBluetooth() {
+      const res = await fetch("/api/admin?export=1", {
+        headers: { Authorization: `Bearer ${adminPass}` },
+      });
+      const data = await res.json();
+      if (!data.success || !data.tokens.length) {
+        alert("Belum ada token untuk dicetak.");
+        return;
+      }
+
+      const availableTokens = data.tokens.filter((t) => !t.is_used);
+      if (!availableTokens.length) {
+        alert("Semua token sudah berstatus terpakai.");
+        return;
+      }
+
+      const printedMap = getPrintedMap();
+      const unprintedAvailable = availableTokens.filter((t) => !printedMap[t.token]);
+
+      let targetTokens = unprintedAvailable;
+      if (unprintedAvailable.length === 0) {
+        if (!confirm(`Semua ${availableTokens.length} token tersedia sudah ditandai tercetak.\nCetak ulang semua ${availableTokens.length} token tersebut?`)) {
+          return;
+        }
+        targetTokens = availableTokens;
+      } else if (unprintedAvailable.length < availableTokens.length) {
+        if (!confirm(`Cetak ${unprintedAvailable.length} token yang BELUM dicetak? (${availableTokens.length - unprintedAvailable.length} token yang sudah tercetak dilewati)`)) {
+          return;
+        }
+      } else {
+        if (!confirm(`Cetak langsung ${targetTokens.length} struk token ke printer Bluetooth 58mm?`)) {
+          return;
+        }
+      }
+
+      const ready = await ensureBtConnected();
+      if (!ready) return;
+
+      try {
+        for (let i = 0; i < targetTokens.length; i++) {
+          const tok = targetTokens[i].token;
+          const bytes = buildEscPosSlip(tok, i + 1);
+          await sendBytesToPrinter(bytes);
+          markTokenAsPrinted(tok);
+          await new Promise((r) => setTimeout(r, 200));
+        }
+        renderTokenTable();
+        alert(`Selesai mencetak ${targetTokens.length} struk token!`);
+      } catch (err) {
+        renderTokenTable();
+        alert("Terhenti saat mencetak: " + err.message);
+      }
+    }
+    // ======================================================================
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      adminPass = document.getElementById("passwordInput").value;
+      const ok = await loadDashboard();
+      if (ok) {
+        sessionStorage.setItem("pmr_admin_pass", adminPass);
+      } else {
+        const err = document.getElementById("loginError");
+        err.textContent = "Password tidak valid. Silakan coba lagi.";
+        err.classList.remove("hidden");
       }
     });
 
-    loadCandidates();
+    function logout() {
+      sessionStorage.removeItem("pmr_admin_pass");
+      adminPass = "";
+      document.getElementById("dashboardSection").classList.add("hidden");
+      document.getElementById("logoutBtn").classList.add("hidden");
+      document.getElementById("loginSection").classList.remove("hidden");
+    }
+
+    async function loadDashboard() {
+      const q = document.getElementById("searchInput")?.value || "";
+      try {
+        const res = await fetch(`/api/admin?q=${encodeURIComponent(q)}`, {
+          headers: { Authorization: `Bearer ${adminPass}` },
+        });
+        if (res.status === 401) return false;
+
+        const data = await res.json();
+        if (!data.success) return false;
+
+        document.getElementById("loginSection").classList.add("hidden");
+        document.getElementById("dashboardSection").classList.remove("hidden");
+        document.getElementById("logoutBtn").classList.remove("hidden");
+
+        const badge = document.getElementById("statusBadge");
+        if (data.voting_open) {
+          badge.textContent = "DIBUKA (AKTIF)";
+          badge.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800";
+        } else {
+          badge.textContent = "DITUTUP (TERKUNCI)";
+          badge.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-pmi-soft text-pmi-red border border-pmi-border";
+        }
+
+        document.getElementById("statsText").textContent =
+          `• ${data.stats.used} dari ${data.stats.total} token dipakai`;
+
+        currentCandidates = data.candidates || [];
+        const candBody = document.getElementById("candidateTableBody");
+        if (currentCandidates.length === 0) {
+          candBody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-xs text-gray-400">Belum ada kandidat terdaftar.</td></tr>`;
+        } else {
+          candBody.innerHTML = currentCandidates
+            .map(
+              (c) => `
+              <tr>
+                <td class="py-2.5 px-3 font-extrabold text-pmi-red">#${c.number}</td>
+                <td class="py-2.5 px-3">
+                  <div class="flex items-center gap-2.5">
+                    <img src="${escapeHtml(c.photo_url)}" alt="${escapeHtml(c.name)}" class="w-9 h-9 rounded-full object-cover border shrink-0" />
+                    <div>
+                      <p class="font-bold text-gray-900">${escapeHtml(c.name)}</p>
+                      <p class="text-xs text-gray-500">${escapeHtml(c.school)}</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-2.5 px-3 text-xs text-gray-600 max-w-xs hidden md:table-cell">${escapeHtml(c.vision)}</td>
+                <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                  <div class="inline-flex gap-1.5">
+                    <button
+                      onclick="startEditCandidate(${c.id})"
+                      class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold px-2.5 py-1.5 rounded-lg border border-amber-200"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onclick="deleteCandidate(${c.id}, '${escapeHtml(c.name).replace(/'/g, "\\'")}')"
+                      class="text-xs bg-pmi-soft hover:bg-red-100 text-pmi-red font-bold px-2.5 py-1.5 rounded-lg border border-pmi-border"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `
+            )
+            .join("");
+        }
+
+        allLoadedTokens = data.tokens || [];
+        renderTokenTable();
+
+        return true;
+      } catch (err) {
+        alert("Gagal terhubung ke server.");
+        return false;
+      }
+    }
+
+    function startEditCandidate(id) {
+      const cand = currentCandidates.find((item) => item.id === id);
+      if (!cand) return;
+
+      document.getElementById("editCandId").value = cand.id;
+      document.getElementById("candNumber").value = cand.number;
+      document.getElementById("candName").value = cand.name;
+      document.getElementById("candSchool").value = cand.school;
+      document.getElementById("candPhoto").value = cand.photo_url.includes("placehold.co") ? "" : cand.photo_url;
+      document.getElementById("candVision").value = cand.vision;
+
+      document.getElementById("editModeBadge").classList.remove("hidden");
+      document.getElementById("cancelEditBtn").classList.remove("hidden");
+      const saveBtn = document.getElementById("saveCandBtn");
+      saveBtn.textContent = "✓ Simpan Perubahan";
+      saveBtn.classList.remove("bg-gray-900", "hover:bg-gray-800");
+      saveBtn.classList.add("bg-amber-600", "hover:bg-amber-700");
+
+      document.getElementById("candidateForm").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function cancelEditCandidate() {
+      document.getElementById("candidateForm").reset();
+      document.getElementById("editCandId").value = "";
+      document.getElementById("editModeBadge").classList.add("hidden");
+      document.getElementById("cancelEditBtn").classList.add("hidden");
+
+      const saveBtn = document.getElementById("saveCandBtn");
+      saveBtn.textContent = "+ Simpan Kandidat";
+      saveBtn.classList.remove("bg-amber-600", "hover:bg-amber-700");
+      saveBtn.classList.add("bg-gray-900", "hover:bg-gray-800");
+    }
+
+    async function printThermalTokens(paperSize = "58mm") {
+      const res = await fetch("/api/admin?export=1", {
+        headers: { Authorization: `Bearer ${adminPass}` },
+      });
+      const data = await res.json();
+      if (!data.success || !data.tokens.length) {
+        alert("Belum ada token untuk dicetak.");
+        return;
+      }
+
+      const availableTokens = data.tokens.filter((t) => !t.is_used);
+      if (!availableTokens.length) {
+        alert("Semua token sudah berstatus terpakai.");
+        return;
+      }
+
+      const printedMap = getPrintedMap();
+      const unprintedAvailable = availableTokens.filter((t) => !printedMap[t.token]);
+      let targetList = unprintedAvailable.length > 0 ? unprintedAvailable : availableTokens;
+
+      if (!confirm(`Cetak ${targetList.length} struk token via dialog browser (${paperSize})?`)) {
+        return;
+      }
+
+      const codes = targetList.map((t) => t.token);
+      codes.forEach((c) => markTokenAsPrinted(c));
+      renderTokenTable();
+      openThermalPrintWindow(codes, paperSize);
+    }
+
+    function printSingleThermal(tokenCode) {
+      const printedMap = getPrintedMap();
+      if (printedMap[tokenCode]) {
+        const proceed = confirm(
+          `Token ${tokenCode} sudah pernah dicetak (${printedMap[tokenCode].count}x).\nTetap cetak ulang sekarang?`
+        );
+        if (!proceed) return;
+      }
+      markTokenAsPrinted(tokenCode);
+      renderTokenTable();
+      openThermalPrintWindow([tokenCode], "58mm");
+    }
+
+    function openThermalPrintWindow(tokenList, paperSize) {
+      const widthCss = paperSize === "80mm" ? "72mm" : "48mm";
+      const pageWidth = paperSize === "80mm" ? "80mm" : "58mm";
+      const voteUrl = window.location.origin;
+
+      const slipsHtml = tokenList
+        .map(
+          (tok, i) => `
+          <div class="slip">
+            <div class="org">PMI KAB. PURBALINGGA</div>
+            <div class="event">YOUTH CONFERENCE PMR 2026</div>
+            <div class="divider">--------------------------------</div>
+            <div class="label">KODE TOKEN PEMILIH (#${i + 1})</div>
+            <div class="code">${escapeHtml(tok)}</div>
+            <div class="divider">--------------------------------</div>
+            <div class="url">${escapeHtml(voteUrl.replace(/^https?:\/\//, ""))}</div>
+            <div class="note">1 Token = 1 Suara • Rahasia</div>
+          </div>
+        `
+        )
+        .join("");
+
+      const printWin = window.open("", "_blank", "width=420,height=650");
+      printWin.document.write(`
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+          <meta charset="UTF-8" />
+          <title>Cetak Token Thermal (${paperSize})</title>
+          <style>
+            @page {
+              size: ${pageWidth} auto;
+              margin: 0;
+            }
+            * {
+              box-sizing: border-box;
+              margin: 0;
+              padding: 0;
+            }
+            body {
+              width: ${widthCss};
+              margin: 0 auto;
+              font-family: 'Courier New', Courier, monospace;
+              color: #000;
+              background: #fff;
+            }
+            .slip {
+              padding: 10px 4px 14px 4px;
+              text-align: center;
+              border-bottom: 1px dashed #000;
+              page-break-inside: avoid;
+            }
+            .org {
+              font-size: 11px;
+              font-weight: bold;
+            }
+            .event {
+              font-size: 10px;
+              font-weight: bold;
+              margin-top: 2px;
+            }
+            .divider {
+              font-size: 10px;
+              margin: 4px 0;
+              overflow: hidden;
+            }
+            .label {
+              font-size: 9px;
+              margin-top: 2px;
+            }
+            .code {
+              font-size: ${paperSize === "80mm" ? "22px" : "18px"};
+              font-weight: 900;
+              letter-spacing: 1.5px;
+              margin: 6px 0;
+              padding: 4px 2px;
+              border: 1.5px solid #000;
+            }
+            .url {
+              font-size: ${paperSize === "80mm" ? "10px" : "8.5px"};
+              font-weight: bold;
+              white-space: nowrap;
+              margin-top: 3px;
+            }
+            .note {
+              font-size: 9px;
+              font-weight: bold;
+              margin-top: 3px;
+            }
+          </style>
+        </head>
+        <body>
+          ${slipsHtml}
+          <script>
+            window.onload = function() {
+              window.print();
+            };
+          <\/script>
+        </body>
+        </html>
+      `);
+      printWin.document.close();
+    }
+
+    document.getElementById("generateTokenForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const count = document.getElementById("tokenCount").value;
+      const prefix = document.getElementById("tokenPrefix").value;
+      const btn = document.getElementById("genTokenBtn");
+
+      if (!confirm(`Generate ${count} token baru dengan awalan "${prefix}"?`)) return;
+
+      btn.disabled = true;
+      btn.textContent = "Membuat token...";
+
+      try {
+        const res = await fetch("/api/admin", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${adminPass}`,
+          },
+          body: JSON.stringify({ action: "generate_tokens", count, prefix }),
+        });
+
+        const data = await res.json();
+        alert(data.message);
+        if (data.success) {
+          loadDashboard();
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "+ Generate Token Sekarang";
+      }
+    });
+
+    async function downloadTokensCSV() {
+      const res = await fetch("/api/admin?export=1", {
+        headers: { Authorization: `Bearer ${adminPass}` },
+      });
+      const data = await res.json();
+      if (!data.success || !data.tokens.length) {
+        alert("Tidak ada data token untuk diunduh.");
+        return;
+      }
+
+      const printedMap = getPrintedMap();
+      const rows = ["no,token,status,status_cetak,waktu_pakai"];
+      data.tokens.forEach((t, idx) => {
+        const pInfo = printedMap[t.token];
+        const printStatus = pInfo ? `Tercetak (${pInfo.count}x)` : "Belum Dicetak";
+        rows.push(`${idx + 1},${t.token},${t.is_used ? "Terpakai" : "Belum"},${printStatus},${t.used_at || ""}`);
+      });
+
+      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `token-evoting-pmr-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function resetAllData() {
+      const confirmText = prompt('Ketik "RESET" (huruf besar) untuk menghapus semua suara masuk dan token lama:');
+      if (confirmText !== "RESET") return;
+
+      const res = await fetch("/api/admin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminPass}`,
+        },
+        body: JSON.stringify({ action: "reset_data" }),
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        localStorage.removeItem(PRINTED_STORAGE_KEY);
+      }
+      alert(data.message);
+      loadDashboard();
+    }
+
+    document.getElementById("candidateForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("editCandId").value;
+      const payload = {
+        action: editId ? "edit_candidate" : "add_candidate",
+        id: editId ? Number(editId) : undefined,
+        number: document.getElementById("candNumber").value,
+        name: document.getElementById("candName").value,
+        school: document.getElementById("candSchool").value,
+        photo_url: document.getElementById("candPhoto").value,
+        vision: document.getElementById("candVision").value,
+      };
+
+      const res = await fetch("/api/admin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminPass}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      alert(data.message);
+      if (data.success) {
+        cancelEditCandidate();
+        loadDashboard();
+      }
+    });
+
+    async function deleteCandidate(id, name) {
+      if (!confirm(`Hapus kandidat "${name}" dari daftar pemilihan?`)) return;
+
+      const res = await fetch("/api/admin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminPass}`,
+        },
+        body: JSON.stringify({ action: "delete_candidate", id }),
+      });
+
+      const data = await res.json();
+      alert(data.message);
+      if (data.success) {
+        if (document.getElementById("editCandId").value === String(id)) {
+          cancelEditCandidate();
+        }
+        loadDashboard();
+      }
+    }
+
+    async function toggleVoting(openState) {
+      const msg = openState
+        ? "Buka sesi voting sekarang? Semua pemegang token akan bisa mengirim suara."
+        : "Tutup sesi voting sekarang? Tidak ada suara baru yang bisa masuk setelah ini.";
+      if (!confirm(msg)) return;
+
+      const res = await fetch("/api/admin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminPass}`,
+        },
+        body: JSON.stringify({ action: "toggle_voting", voting_open: openState }),
+      });
+
+      const data = await res.json();
+      alert(data.message);
+      loadDashboard();
+    }
   </script>
 </body>
 </html>
