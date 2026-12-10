@@ -684,7 +684,7 @@
       }
       try {
         const bytes = buildEscPosSlip(tokenCode);
-        const ok = const ok = await sendBytesToPrinter(bytes); if (!ok) throw new Error("Printer tidak terhubung");
+        const ok = await sendBytesToPrinter(bytes);
         if (ok) {
           markTokenAsPrinted(tokenCode);
           renderTokenTable();
@@ -741,7 +741,7 @@
         for (let i = 0; i < targetTokens.length; i++) {
           const tok = targetTokens[i].token;
           const bytes = buildEscPosSlip(tok, i + 1);
-          const ok = await sendBytesToPrinter(bytes); if (!ok) throw new Error("Printer tidak terhubung");
+          await sendBytesToPrinter(bytes);
           markTokenAsPrinted(tok);
           await new Promise((r) => setTimeout(r, 200));
         }
