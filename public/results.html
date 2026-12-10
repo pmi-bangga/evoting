@@ -154,6 +154,31 @@ function renderPodiumCard(c, rank, totalVotes, count, forceEqual) {
     col = rank === 1 ? "md:col-span-7 md:order-1" : "md:col-span-5 md:order-2";
   }
 
+  if (forceEqual) {
+    // Belum ada suara atau hasil seri: semua kartu tampil sama persis, tanpa gaya "juara".
+    const label = votes === 0 ? `PERINGKAT #${rank}` : `PERINGKAT #${rank} • SERI`;
+    return `<div class="${col} border-2 border-gray-200 bg-white rounded-2xl p-5 shadow-xs flex flex-col justify-between text-center transition-all duration-300">
+      <div class="flex flex-col items-center">
+        <div class="inline-flex items-center gap-1.5 bg-gray-100 text-gray-700 text-[11px] font-black px-3 py-1 rounded-full uppercase tracking-wider mb-3.5">${label}</div>
+        <div class="relative inline-block">${img("w-20 h-20 sm:w-24 sm:h-24 ring-4 ring-gray-200")}
+          <span class="absolute -bottom-1 -right-1 bg-gray-900 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border-2 border-white">No. ${c.number}</span>
+        </div>
+        <h2 class="text-base sm:text-lg font-black uppercase text-gray-900 mt-3.5 leading-snug">${escapeHtml(c.name)}</h2>
+        <p class="text-xs font-semibold text-gray-500 mt-0.5">${escapeHtml(c.school)}</p>
+      </div>
+      <div class="mt-4 pt-3.5 border-t border-gray-100">
+        <div class="flex items-baseline justify-center gap-1.5 mb-2">
+          <span class="text-2xl sm:text-3xl font-black text-gray-900">${votes}</span>
+          <span class="text-xs font-bold text-gray-600">suara</span>
+          <span class="text-xs sm:text-sm font-extrabold text-gray-500">(${pct}%)</span>
+        </div>
+        <div class="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden border border-gray-200 p-0.5">
+          <div class="bg-gray-400 h-full rounded-full transition-all duration-700" style="width: ${pct}%"></div>
+        </div>
+      </div>
+    </div>`;
+  }
+
   if (rank === 1) {
     const winner = votes > 0 && !isTie;
     const glow = !winner ? "border-gray-200 bg-white"
