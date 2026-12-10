@@ -40,35 +40,35 @@
 <body class="bg-[#F8F9FA] text-gray-900 min-h-screen font-sans antialiased">
   <div class="bg-pmi-red h-2 w-full"></div>
 
-  <div class="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
-    <!-- Header Utama -->
+  <div class="max-w-6xl mx-auto p-3.5 sm:p-6 lg:p-8">
+    <!-- Header Utama (Responsif tanpa terpotong) -->
     <div class="bg-white p-4 sm:p-5 lg:px-6 rounded-2xl border border-gray-200 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
-      <div class="flex items-center justify-between lg:justify-start gap-3.5 sm:gap-4 min-w-0">
+      <div class="flex items-start sm:items-center justify-between lg:justify-start gap-3 sm:gap-4 min-w-0">
         <div class="flex items-center gap-3 sm:gap-4 min-w-0">
           <img
             src="/img/logo-pmi.png"
             onerror="this.style.display='none'"
             alt="Palang Merah Indonesia"
-            class="h-11 sm:h-12 w-auto object-contain shrink-0"
+            class="h-9 sm:h-12 w-auto object-contain shrink-0"
           />
-          <div class="border-l border-gray-200 pl-3 sm:pl-4 min-w-0">
-            <span class="text-[11px] sm:text-xs font-extrabold text-pmi-red uppercase tracking-wider block leading-none">
+          <div class="border-l border-gray-200 pl-3 sm:pl-4">
+            <span class="text-[10px] sm:text-xs font-extrabold text-pmi-red uppercase tracking-wider block leading-snug">
               E-Voting • PMI Kabupaten Purbalingga
             </span>
-            <h1 class="text-base sm:text-xl lg:text-2xl font-black text-gray-900 mt-1 truncate">
+            <h1 class="text-sm sm:text-xl lg:text-2xl font-black text-gray-900 mt-0.5 leading-tight whitespace-normal break-words">
               Youth Conference PMR 2026
             </h1>
           </div>
         </div>
 
-        <span id="liveBadge" class="inline-flex items-center gap-1.5 bg-pmi-soft text-pmi-red border border-pmi-border text-[10px] sm:text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider shrink-0">
-          <span class="w-2 h-2 rounded-full bg-pmi-red animate-ping"></span>
+        <span id="liveBadge" class="inline-flex items-center gap-1.5 bg-pmi-soft text-pmi-red border border-pmi-border text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-1 rounded-full uppercase tracking-wider shrink-0">
+          <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-pmi-red animate-ping"></span>
           <span>Live Klasemen</span>
         </span>
       </div>
 
       <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 shrink-0">
-        <div class="flex-1 sm:flex-initial bg-gray-50 px-4 py-2.5 rounded-xl border border-gray-200">
+        <div class="flex-1 sm:flex-initial bg-gray-50 px-3.5 sm:px-4 py-2.5 rounded-xl border border-gray-200">
           <div class="flex items-baseline justify-between sm:justify-start gap-1.5">
             <span class="text-xs font-bold text-gray-600">Suara Masuk:</span>
             <span id="turnoutText" class="text-sm sm:text-base font-black text-gray-900">0 / 0 Token</span>
@@ -203,7 +203,7 @@
       } else {
         banner.classList.add("hidden");
         btnText.textContent = "Umumkan Juara";
-        liveBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-pmi-red animate-ping"></span><span>Live Klasemen</span>`;
+        liveBadge.innerHTML = `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-pmi-red animate-ping"></span><span>Live Klasemen</span>`;
       }
       fetchResults();
     }
@@ -236,7 +236,6 @@
       const photoUrl = resolveCandidatePhoto(c);
       const fallbackUrl = getFallbackAvatar(c.name, c.number);
 
-      // Kolom grid desktop: Juara 1 jauh lebih lebar (col-span-6) di tengah, Juara 2 & 3 masing-masing col-span-3
       let colSpanClass = "";
       if (totalTopCount >= 3) {
         colSpanClass =
@@ -313,7 +312,6 @@
         `;
       }
 
-      // Kartu Peringkat #2 dan #3
       const subConfig = rank === 2
         ? {
             badgeBg: "bg-slate-200 text-slate-800",
