@@ -175,8 +175,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h2 class="text-base font-extrabold text-gray-900">Kelola Daftar Kandidat</h2>
-                        <p class="text-xs text-gray-500">Tambah atau edit data calon. Kosongkan URL foto untuk memakai
-                            avatar otomatis.</p>
+                        <p class="text-xs text-gray-500">Tambah atau edit data calon. Unggah foto langsung atau kosongkan untuk avatar otomatis.</p>
                     </div>
                     <span id="editModeBadge"
                         class="hidden bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold px-3 py-1 rounded-full">
@@ -203,9 +202,35 @@
                             class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red" />
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">URL Foto (Opsional)</label>
-                        <input type="text" id="candPhoto" placeholder="/img/calon1.jpg atau https://..."
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red" />
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Foto Kandidat (Upload / URL)</label>
+                        <div class="flex items-center gap-2.5">
+                            <img
+                                id="candPhotoPreview"
+                                src="https://ui-avatars.com/api/?name=PMR&background=FFF1F2&color=E30613&bold=true&size=128"
+                                alt="Preview Foto"
+                                class="w-11 h-11 rounded-full object-cover border border-gray-300 bg-white shrink-0"
+                            />
+                            <div class="flex-1 min-w-0 space-y-1.5">
+                                <label class="cursor-pointer inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                    <span id="uploadPhotoBtnText">📷 Pilih / Browse Foto</span>
+                                    <input
+                                        type="file"
+                                        id="candPhotoFile"
+                                        accept="image/*"
+                                        class="hidden"
+                                        onclick="this.value=null"
+                                        onchange="handleCandidatePhotoSelect(event)"
+                                    />
+                                </label>
+                                <input
+                                    type="text"
+                                    id="candPhoto"
+                                    oninput="updatePhotoPreviewFromInput(this.value)"
+                                    placeholder="Atau tempel URL foto (/img/calon1.jpg)"
+                                    class="w-full border border-gray-300 rounded-lg px-2.5 py-1 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red"
+                                />
+                            </div>
+                        </div>
                     </div>
                     <div class="md:col-span-2">
                         <label class="block text-xs font-bold text-gray-700 mb-1">Visi / Misi Singkat *</label>
@@ -361,6 +386,7 @@
 
     <script>
         const PRINTED_STORAGE_KEY = "pmr_printed_tokens_v1";
+        const DEFAULT_PREVIEW_AVATAR = "https://ui-avatars.com/api/?name=PMR&background=FFF1F2&color=E30613&bold=true&size=128";
         let adminPass = sessionStorage.getItem("pmr_admin_pass") || "";
         let currentCandidates = [];
         let allLoadedTokens = [];
@@ -373,6 +399,65 @@
         function escapeHtml(str) {
             return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
         }
+
+        // ==================== UPLOAD & KOMPRESI FOTO KANDIDAT ====================
+        function updatePhotoPreviewFromInput(urlVal) {
+            const preview = document.getElementById("candPhotoPreview");
+            if (!preview) return;
+            const clean = String(urlVal || "").trim();
+            preview.src = clean || DEFAULT_PREVIEW_AVATAR;
+        }
+
+        function handleCandidatePhotoSelect(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            if (!file.type.startsWith("image/")) {
+                alert("Pilih file gambar yang valid (JPG, PNG, atau WebP).");
+                return;
+            }
+
+            const btnText = document.getElementById("uploadPhotoBtnText");
+            const origLabel = btnText ? btnText.textContent : "📷 Pilih / Browse Foto";
+            if (btnText) btnText.textContent = "⏳ Memproses...";
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    const TARGET_SIZE = 320;
+                    const canvas = document.createElement("canvas");
+                    canvas.width = TARGET_SIZE;
+                    canvas.height = TARGET_SIZE;
+                    const ctx = canvas.getContext("2d");
+
+                    const minSide = Math.min(img.width, img.height);
+                    const sx = (img.width - minSide) / 2;
+                    const sy = (img.height - minSide) / 2;
+
+                    ctx.fillStyle = "#FFFFFF";
+                    ctx.fillRect(0, 0, TARGET_SIZE, TARGET_SIZE);
+                    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, TARGET_SIZE, TARGET_SIZE);
+
+                    const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+
+                    document.getElementById("candPhoto").value = compressedDataUrl;
+                    document.getElementById("candPhotoPreview").src = compressedDataUrl;
+
+                    if (btnText) btnText.textContent = "✓ Foto Siap";
+                    setTimeout(() => {
+                        if (btnText) btnText.textContent = origLabel;
+                    }, 1500);
+                };
+                img.onerror = function () {
+                    alert("Gagal membaca file gambar. Coba pilih foto lain.");
+                    if (btnText) btnText.textContent = origLabel;
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        // =========================================================================
 
         // ==================== PELACAKAN TOKEN TERCETAK (LOCALSTORAGE) ====================
         function getPrintedMap() {
@@ -1163,7 +1248,12 @@
             document.getElementById("candNumber").value = cand.number;
             document.getElementById("candName").value = cand.name;
             document.getElementById("candSchool").value = cand.school;
-            document.getElementById("candPhoto").value = cand.photo_url.includes("placehold.co") ? "" : cand.photo_url;
+
+            const isPlaceholder = cand.photo_url.includes("placehold.co") || cand.photo_url.includes("ui-avatars.com");
+            const photoVal = isPlaceholder ? "" : cand.photo_url;
+            document.getElementById("candPhoto").value = photoVal;
+            document.getElementById("candPhotoPreview").src = photoVal || DEFAULT_PREVIEW_AVATAR;
+
             document.getElementById("candVision").value = cand.vision;
 
             document.getElementById("editModeBadge").classList.remove("hidden");
@@ -1179,6 +1269,7 @@
         function cancelEditCandidate() {
             document.getElementById("candidateForm").reset();
             document.getElementById("editCandId").value = "";
+            document.getElementById("candPhotoPreview").src = DEFAULT_PREVIEW_AVATAR;
             document.getElementById("editModeBadge").classList.add("hidden");
             document.getElementById("cancelEditBtn").classList.add("hidden");
 
