@@ -278,6 +278,30 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
+    if (body.action === "reset_votes_keep_tokens") {
+      if (!isAuthorized(request, env)) {
+        return jsonResponse({ success: false, message: "Unauthorized" }, 401);
+      }
+
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM votes"),
+        env.DB.prepare("UPDATE tokens SET is_used = 0"),
+        env.DB.prepare(`
+          INSERT INTO settings (key, value) VALUES ('voting_open', '0')
+          ON CONFLICT(key) DO UPDATE SET value = excluded.value
+        `),
+        env.DB.prepare(`
+          INSERT INTO settings (key, value) VALUES ('is_open', '0')
+          ON CONFLICT(key) DO UPDATE SET value = excluded.value
+        `)
+      ]);
+
+      return jsonResponse({
+        success: true,
+        message: "Suara direset! Seluruh token yang dipegang peserta kembali aktif (belum digunakan) dan sesi ditutup sementara."
+      });
+    }
+
     if (body.action === "toggle_present_mark") {
       if (!isAuthorized(request, env)) {
         return jsonResponse({ success: false, message: "Unauthorized" }, 401);
