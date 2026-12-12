@@ -121,7 +121,7 @@
 
         <div class="my-3.5 flex flex-col items-center bg-white p-3 rounded-2xl border-2 border-gray-900 shadow-sm">
           <div id="presensiQrBox" class="bg-white flex items-center justify-center"></div>
-          <span class="text-[10px] font-black uppercase tracking-wider text-gray-900 mt-1.5">
+          <span id="qrBottomLabel" class="text-[10px] font-black uppercase tracking-wider text-gray-900 mt-1.5">
             Scan Presensi
           </span>
         </div>
@@ -898,17 +898,20 @@
 
         const podiumContainer = document.getElementById("podiumContainer");
         const runnerUpSection = document.getElementById("runnerUpSection");
+        const qrSection = document.getElementById("presensiQrSection");
 
         if (candidates.length === 0) {
           syncSessionUiState(votingOpen, "zero");
+          if (qrSection) qrSection.classList.remove("hidden");
           podiumContainer.innerHTML = `<p class="text-gray-500 text-sm col-span-full bg-white p-6 rounded-2xl border text-center">Belum ada kandidat terdaftar.</p>`;
           runnerUpSection.classList.add("hidden");
           return;
         }
 
-        // 1. Jika sesi masih dibuka -> QR Code presensi & token simulasi sejajar dengan kartu kandidat
+        // 1. Jika sesi masih dibuka -> QR Code presensi / bilik suara ulang tampil bersama kartu kandidat
         if (votingOpen) {
           syncSessionUiState(true);
+          if (qrSection) qrSection.classList.remove("hidden");
           runnerUpSection.classList.add("hidden");
           const byNumber = [...candidates].sort((a, b) => Number(a.number) - Number(b.number));
 
@@ -926,7 +929,7 @@
           return;
         }
 
-        // 2. Sesi sudah ditutup -> otomatis hilangkan header & QR Code, lalu tampilkan hasil pengumuman
+        // 2. Sesi sudah ditutup -> siapkan peringkat suara
         const ranked = [...candidates].sort((a, b) => {
           if (Number(b.total_votes) !== Number(a.total_votes)) {
             return Number(b.total_votes) - Number(a.total_votes);
@@ -939,14 +942,16 @@
         const bannerKicker = document.getElementById("championBannerKicker");
         const bannerTitle = document.getElementById("championBannerTitle");
         const bannerSub = document.getElementById("championBannerSub");
-        const activeDenominator = latestStage === "kehadiran" ? latestTotalPresent : latestTotalDpt;
+        const isAttendanceBased = latestStage === "kehadiran" || latestStage === "voting_ulang";
+        const activeDenominator = isAttendanceBased ? latestTotalPresent : latestTotalDpt;
         const turnoutPct = activeDenominator > 0
           ? ((latestTotalVotes / activeDenominator) * 100).toFixed(1)
           : "0.0";
 
-        // Kondisi 2A: Sesi belum dibuka (0 suara) -> tetap tampilkan QR Presensi agar peserta bisa scan
+        // Kondisi 2A: Sesi belum dibuka (0 suara) -> tetap tampilkan QR Code agar peserta bisa scan
         if (totalVotes === 0 || maxVotes === 0) {
           applyResultsPresentationLayout(true);
+          if (qrSection) qrSection.classList.remove("hidden");
           banner.classList.add("hidden");
           runnerUpSection.classList.add("hidden");
           wasSessionOpen = false;
@@ -966,10 +971,12 @@
           podiumContainer.innerHTML = byNumber.map((c) => renderBlindCandidateCard(c)).join("");
           return;
         }
-        // Kondisi 2B: SERI / DRAW pada suara terbanyak
+
+        // Kondisi 2B: SERI / DRAW pada suara terbanyak -> sembunyikan QR Code
         const topTiedCandidates = ranked.filter((c) => Number(c.total_votes) === maxVotes);
         if (topTiedCandidates.length > 1) {
           syncSessionUiState(false, "draw");
+          if (qrSection) qrSection.classList.add("hidden");
 
           banner.className = "mb-5 bg-gradient-to-r from-amber-500 via-orange-400 to-amber-500 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl text-center shadow-lg border-2 border-amber-300";
           bannerKicker.className = "text-[11px] sm:text-xs font-black uppercase tracking-widest text-amber-950";
@@ -997,8 +1004,9 @@
           return;
         }
 
-        // Kondisi 2C: Pemenang tunggal di Peringkat #1
+        // Kondisi 2C: Pemenang tunggal di Peringkat #1 -> sembunyikan QR Code
         syncSessionUiState(false, "winner");
+        if (qrSection) qrSection.classList.add("hidden");
 
         const winner = ranked[0];
         banner.className = "mb-5 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl text-center shadow-lg border-2 border-amber-300";
