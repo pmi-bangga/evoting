@@ -1890,6 +1890,276 @@
   setInterval(syncPresensiPanelVisibility, 500);
   syncPresensiPanelVisibility();
 </script>
+  <!-- Panel Tambahan: Tahap DPT, Kehadiran, Reset Demo & Pelacak Selisih DPT -->
+<div id="presensiStagePanel" class="hidden max-w-6xl mx-auto my-6 px-4 print:hidden space-y-4">
+  <div class="bg-white border-2 border-emerald-300 rounded-2xl p-4 sm:p-5 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+          Kontrol Tahap Presensi & Simulasi
+        </span>
+        <p id="stageStatusInfo" class="text-xs text-gray-600 font-semibold mt-0.5">
+          Memeriksa tahap aktif...
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onclick="ubahTahapPresensi('dpt')"
+          class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
+        >
+          1. Aktifkan Pendataan DPT
+        </button>
+        <button
+          type="button"
+          onclick="ubahTahapPresensi('kehadiran')"
+          class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
+        >
+          2. Aktifkan Centang Kehadiran
+        </button>
+        <button
+          type="button"
+          onclick="resetSimulasiSaja()"
+          class="bg-amber-400 hover:bg-amber-500 text-gray-950 text-xs font-bold px-3.5 py-2 rounded-xl transition"
+        >
+          🧹 Reset Suara Demo (Simpan DPT)
+        </button>
+      </div>
+    </div>
+
+    <!-- Pelacak Selisih DPT vs Kehadiran vs Pengambilan Token -->
+    <div class="mt-4 pt-4 border-t border-gray-100">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-800">
+            Pelacak Peserta DPT (Cek Selisih Kehadiran & Token)
+          </h3>
+          <p id="gapSummaryText" class="text-[11px] text-gray-500 font-medium mt-0.5">
+            Memuat rincian DPT...
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <input
+            type="text"
+            id="dptTrackerSearch"
+            oninput="renderDptTrackerTable()"
+            placeholder="🔍 Cari nama / sekolah..."
+            class="px-3 py-1.5 rounded-xl border border-gray-300 text-xs font-semibold"
+          />
+          <select
+            id="dptTrackerFilter"
+            onchange="renderDptTrackerTable()"
+            class="px-3 py-1.5 rounded-xl border border-gray-300 text-xs font-bold bg-white"
+          >
+            <option value="all">Semua DPT</option>
+            <option value="not_present">Belum Hadir (Tahap 2)</option>
+            <option value="no_token">Hadir tapi Belum Ambil Token</option>
+            <option value="done">Sudah Hadir & Ambil Token</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-72 overflow-y-auto border border-gray-200 rounded-xl">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-gray-50 sticky top-0 border-b border-gray-200 text-gray-600 uppercase text-[10px] font-extrabold">
+            <tr>
+              <th class="py-2.5 px-3">No</th>
+              <th class="py-2.5 px-3">Nama Peserta</th>
+              <th class="py-2.5 px-3">Asal Sekolah</th>
+              <th class="py-2.5 px-3">Kehadiran</th>
+              <th class="py-2.5 px-3">Struk Token</th>
+            </tr>
+          </thead>
+          <tbody id="dptTrackerTableBody" class="divide-y divide-gray-100">
+            <tr>
+              <td colspan="5" class="py-4 text-center text-gray-400">Memuat data DPT...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let trackerDptRows = [];
+
+  function escapeTrackerHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function getAdminAuthToken() {
+    const keys = ["admin_password", "adminPassword", "admin_token", "adminToken", "token", "password"];
+    for (const k of keys) {
+      const val = localStorage.getItem(k) || sessionStorage.getItem(k);
+      if (val && val.trim()) return val.trim();
+    }
+    const pwdInput = document.querySelector('input[type="password"]');
+    return pwdInput ? pwdInput.value.trim() : "";
+  }
+
+  function syncPresensiPanelVisibility() {
+    const panel = document.getElementById("presensiStagePanel");
+    const pwdInput = document.querySelector('input[type="password"]');
+    if (!panel) return;
+
+    const isLoginVisible = pwdInput && pwdInput.offsetParent !== null;
+    if (isLoginVisible) {
+      panel.classList.add("hidden");
+    } else if (panel.classList.contains("hidden")) {
+      panel.classList.remove("hidden");
+      cekTahapPresensi();
+    }
+  }
+
+  function renderDptTrackerTable() {
+    const tbody = document.getElementById("dptTrackerTableBody");
+    if (!tbody) return;
+
+    const keyword = (document.getElementById("dptTrackerSearch")?.value || "").trim().toLowerCase();
+    const filter = document.getElementById("dptTrackerFilter")?.value || "all";
+
+    const filtered = trackerDptRows.filter((r) => {
+      const matchText = !keyword ||
+        String(r.full_name || "").toLowerCase().includes(keyword) ||
+        String(r.school || "").toLowerCase().includes(keyword);
+
+      const isPresent = Number(r.is_present) === 1;
+      const hasToken = Number(r.has_token) === 1;
+
+      if (filter === "not_present") return matchText && !isPresent;
+      if (filter === "no_token") return matchText && isPresent && !hasToken;
+      if (filter === "done") return matchText && isPresent && hasToken;
+      return matchText;
+    });
+
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-gray-400">Tidak ada peserta pada kategori ini.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((r, idx) => {
+      const isPresent = Number(r.is_present) === 1;
+      const hasToken = Number(r.has_token) === 1;
+
+      const presentBtn = isPresent
+        ? `<button type="button" onclick="toggleTrackerFlag('toggle_present_mark', ${r.id}, false)" class="bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-2.5 py-1 rounded-lg">✓ Hadir</button>`
+        : `<button type="button" onclick="toggleTrackerFlag('toggle_present_mark', ${r.id}, true)" class="bg-gray-100 hover:bg-emerald-50 text-gray-600 border border-gray-200 font-bold px-2.5 py-1 rounded-lg">Belum Hadir</button>`;
+
+      const tokenBtn = hasToken
+        ? `<button type="button" onclick="toggleTrackerFlag('toggle_token_mark', ${r.id}, false)" class="bg-blue-100 text-blue-800 border border-blue-200 font-bold px-2.5 py-1 rounded-lg">🎟️ Sudah Ambil</button>`
+        : `<button type="button" onclick="toggleTrackerFlag('toggle_token_mark', ${r.id}, true)" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold px-2.5 py-1 rounded-lg">Belum Ambil</button>`;
+
+      return `
+        <tr class="hover:bg-gray-50">
+          <td class="py-2 px-3 font-bold text-gray-500">${idx + 1}</td>
+          <td class="py-2 px-3 font-extrabold text-gray-900">${escapeTrackerHtml(r.full_name)}</td>
+          <td class="py-2 px-3 text-gray-600">${escapeTrackerHtml(r.school)}</td>
+          <td class="py-2 px-3">${presentBtn}</td>
+          <td class="py-2 px-3">${tokenBtn}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  async function cekTahapPresensi() {
+    const info = document.getElementById("stageStatusInfo");
+    const summary = document.getElementById("gapSummaryText");
+    const token = getAdminAuthToken();
+    try {
+      const res = await fetch("/api/presensi", {
+        headers: token ? { "Authorization": `Bearer ${token}` } : {}
+      });
+      const json = await res.json();
+      if (json.success) {
+        trackerDptRows = json.attendees || [];
+        const totalDpt = trackerDptRows.length;
+        const totalPresent = trackerDptRows.filter((r) => Number(r.is_present) === 1).length;
+        const totalToken = trackerDptRows.filter((r) => Number(r.has_token) === 1).length;
+
+        if (info) {
+          const label = json.stage === "kehadiran"
+            ? "Tahap 2: Centang Kehadiran DPT"
+            : "Tahap 1: Pendataan DPT";
+          info.textContent = `Aktif: ${label} • Terdaftar DPT: ${totalDpt} | Hadir: ${totalPresent}`;
+        }
+        if (summary) {
+          summary.textContent = `DPT: ${totalDpt} • Hadir: ${totalPresent} (Belum hadir: ${totalDpt - totalPresent}) • Sudah ambil token: ${totalToken}`;
+        }
+        renderDptTrackerTable();
+      }
+    } catch (e) {
+      if (info) info.textContent = "Gagal memuat status tahap presensi.";
+    }
+  }
+
+  async function toggleTrackerFlag(action, id, nextVal) {
+    const token = getAdminAuthToken();
+    const bodyPayload = action === "toggle_present_mark"
+      ? { action, id, is_present: nextVal }
+      : { action, id, has_token: nextVal };
+
+    try {
+      await fetch("/api/presensi", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify(bodyPayload)
+      });
+      cekTahapPresensi();
+    } catch (e) {
+      alert("Gagal memperbarui status peserta.");
+    }
+  }
+
+  async function ubahTahapPresensi(stage) {
+    const token = getAdminAuthToken();
+    try {
+      const res = await fetch("/api/presensi", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ action: "set_stage", stage })
+      });
+      const json = await res.json();
+      alert(json.message || "Tahap presensi diperbarui.");
+      cekTahapPresensi();
+    } catch (e) {
+      alert("Gagal mengubah tahap presensi.");
+    }
+  }
+
+  async function resetSimulasiSaja() {
+    if (!confirm("Hapus suara simulasi & token DEMO, tetapi tetap pertahankan daftar DPT?")) return;
+    const token = getAdminAuthToken();
+    try {
+      const res = await fetch("/api/presensi", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ action: "reset_demo" })
+      });
+      const json = await res.json();
+      alert(json.message || "Suara simulasi berhasil direset.");
+      cekTahapPresensi();
+    } catch (e) {
+      alert("Gagal mereset data simulasi.");
+    }
+  }
+
+  setInterval(syncPresensiPanelVisibility, 500);
+  syncPresensiPanelVisibility();
+</script>   
 </body>
 
 </html>
