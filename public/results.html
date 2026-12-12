@@ -76,13 +76,13 @@
           <p class="text-[11px] font-semibold text-emerald-700 mt-0.5">Terdaftar di meja registrasi</p>
         </div>
 
-        <!-- Token Terpakai / Total Token -->
+        <!-- Suara Masuk Dibanding Jumlah Presensi -->
         <div class="flex-1 sm:flex-initial bg-gray-50 px-3.5 sm:px-4 py-2.5 rounded-xl border border-gray-200">
           <div class="flex items-baseline justify-between sm:justify-start gap-1.5">
             <span class="text-xs font-bold text-gray-600">Suara Masuk:</span>
-            <span id="turnoutText" class="text-sm sm:text-base font-black text-gray-900">0 / 0 Token</span>
+            <span id="turnoutText" class="text-sm sm:text-base font-black text-gray-900">0 / 0 Peserta</span>
           </div>
-          <p id="turnoutPct" class="text-[11px] font-semibold text-gray-500 mt-0.5">(0.0% partisipasi)</p>
+          <p id="turnoutPct" class="text-[11px] font-semibold text-gray-500 mt-0.5">(0.0% dari presensi)</p>
         </div>
 
         <!-- Tombol Umumkan Juara (Hanya tampil saat sesi ditutup) -->
@@ -153,9 +153,25 @@
     let isSessionClosed = false;
     let lastTopCandidateName = "";
     let candidatePhotoCache = {};
+    let latestTotalPresent = 0;
+    let latestTotalVotes = 0;
 
     function escapeHtml(str) {
       return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function updateHeaderCounters() {
+      document.getElementById("presensiTotalText").textContent = `${latestTotalPresent} Peserta`;
+      document.getElementById("livePresensiBadge").textContent = `${latestTotalPresent} Hadir`;
+
+      document.getElementById("turnoutText").textContent =
+        `${latestTotalVotes} / ${latestTotalPresent} Peserta`;
+
+      const turnoutPct = latestTotalPresent > 0
+        ? ((latestTotalVotes / latestTotalPresent) * 100).toFixed(1)
+        : "0.0";
+      document.getElementById("turnoutPct").textContent =
+        `(${turnoutPct}% dari presensi)`;
     }
 
     function parseVotingOpen(val) {
@@ -483,10 +499,8 @@
         if (!json.success) return;
 
         const attendees = json.attendees || [];
-        const totalPresent = Number(json.total_present ?? attendees.length);
-
-        document.getElementById("presensiTotalText").textContent = `${totalPresent} Peserta`;
-        document.getElementById("livePresensiBadge").textContent = `${totalPresent} Hadir`;
+        latestTotalPresent = Number(json.total_present ?? attendees.length);
+        updateHeaderCounters();
 
         const container = document.getElementById("liveAttendeeList");
         if (!attendees.length) {
@@ -496,7 +510,7 @@
 
         container.innerHTML = attendees
           .map((p, idx) => {
-            const numberOrder = totalPresent - idx;
+            const numberOrder = latestTotalPresent - idx;
             return `
               <div class="flex items-center gap-2.5 bg-gray-50 hover:bg-emerald-50/40 border border-gray-200/80 rounded-xl px-3 py-2.5 transition">
                 <span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[11px] inline-flex items-center justify-center shrink-0">
@@ -550,16 +564,8 @@
         const stats = json.stats || {};
 
         const totalVotes = candidates.reduce((sum, c) => sum + Number(c.total_votes || 0), 0);
-        const usedTokens = Number(stats.used_tokens ?? stats.used ?? totalVotes);
-        const totalTokens = Number(stats.total_tokens ?? stats.total ?? usedTokens);
-        const turnoutPct = totalTokens > 0
-          ? ((usedTokens / totalTokens) * 100).toFixed(1)
-          : "0.0";
-
-        document.getElementById("turnoutText").textContent =
-          `${usedTokens} / ${totalTokens} Token`;
-        document.getElementById("turnoutPct").textContent =
-          `(${turnoutPct}% partisipasi)`;
+        latestTotalVotes = Number(stats.used_tokens ?? stats.used ?? totalVotes);
+        updateHeaderCounters();
 
         const podiumContainer = document.getElementById("podiumContainer");
         const runnerUpSection = document.getElementById("runnerUpSection");
