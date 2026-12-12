@@ -1763,6 +1763,89 @@
             }
         }
     </script>
+    <!-- Panel Tambahan: Tahap DPT, Kehadiran & Reset Demo -->
+<div class="max-w-5xl mx-auto my-6 px-4 print:hidden">
+  <div class="bg-white border-2 border-emerald-300 rounded-2xl p-4 sm:p-5 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div>
+        <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+          Kontrol Tahap Presensi & Simulasi
+        </span>
+        <p id="stageStatusInfo" class="text-xs text-gray-500 mt-0.5">
+          Memeriksa tahap aktif...
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onclick="ubahTahapPresensi('dpt')"
+          class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl"
+        >
+          1. Aktifkan Pendataan DPT
+        </button>
+        <button
+          type="button"
+          onclick="ubahTahapPresensi('kehadiran')"
+          class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl"
+        >
+          2. Aktifkan Centang Kehadiran
+        </button>
+        <button
+          type="button"
+          onclick="resetSimulasiSaja()"
+          class="bg-amber-400 hover:bg-amber-500 text-gray-950 text-xs font-bold px-3.5 py-2 rounded-xl"
+        >
+          🧹 Reset Suara Demo (Simpan DPT)
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  async function cekTahapPresensi() {
+    try {
+      const res = await fetch("/api/presensi");
+      const json = await res.json();
+      const info = document.getElementById("stageStatusInfo");
+      if (json.success && info) {
+        const label = json.stage === "kehadiran"
+          ? "Tahap 2: Centang Kehadiran DPT"
+          : "Tahap 1: Pendataan DPT";
+        info.textContent = `Aktif: ${label} • Terdaftar DPT: ${json.total_dpt || 0} | Hadir: ${json.total_present || 0}`;
+      }
+    } catch (e) {}
+  }
+
+  async function ubahTahapPresensi(stage) {
+    try {
+      const res = await fetch("/api/presensi", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "set_stage", stage })
+      });
+      const json = await res.json();
+      alert(json.message || "Tahap presensi diperbarui.");
+      cekTahapPresensi();
+    } catch (e) {
+      alert("Gagal mengubah tahap presensi.");
+    }
+  }
+
+  async function resetSimulasiSaja() {
+    if (!confirm("Hapus suara simulasi & token DEMO, tetapi tetap pertahankan daftar DPT?")) return;
+    try {
+      const res = await fetch("/api/reset-demo", { method: "POST" });
+      const json = await res.json();
+      alert(json.message || "Suara simulasi berhasil direset.");
+      cekTahapPresensi();
+    } catch (e) {
+      alert("Gagal mereset data simulasi.");
+    }
+  }
+
+  cekTahapPresensi();
+</script>
 </body>
 
 </html>
