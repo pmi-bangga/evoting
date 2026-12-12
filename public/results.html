@@ -71,22 +71,22 @@
       </div>
 
       <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 shrink-0">
-        <!-- Total Presensi Hadir -->
+        <!-- Total DPT / Presensi Hadir -->
         <div class="flex-1 sm:flex-initial bg-emerald-50/70 px-3.5 sm:px-4 py-2.5 rounded-xl border border-emerald-200">
           <div class="flex items-baseline justify-between sm:justify-start gap-1.5">
-            <span class="text-xs font-bold text-emerald-800">Presensi Hadir:</span>
-            <span id="presensiTotalText" class="text-sm sm:text-base font-black text-emerald-950">0 Peserta</span>
+            <span id="presensiLabelTitle" class="text-xs font-bold text-emerald-800">Terdaftar DPT:</span>
+            <span id="presensiTotalText" class="text-sm sm:text-base font-black text-emerald-950">0 DPT</span>
           </div>
-          <p class="text-[11px] font-semibold text-emerald-700 mt-0.5">Terdaftar di meja registrasi</p>
+          <p id="presensiSubLabel" class="text-[11px] font-semibold text-emerald-700 mt-0.5">Tahap 1 • Pendataan DPT</p>
         </div>
 
-        <!-- Suara Masuk Dibanding Jumlah Presensi -->
+        <!-- Suara Masuk Dibanding Jumlah DPT / Presensi -->
         <div class="flex-1 sm:flex-initial bg-gray-50 px-3.5 sm:px-4 py-2.5 rounded-xl border border-gray-200">
           <div class="flex items-baseline justify-between sm:justify-start gap-1.5">
             <span class="text-xs font-bold text-gray-600">Suara Masuk:</span>
             <span id="turnoutText" class="text-sm sm:text-base font-black text-gray-900">0 / 0 Peserta</span>
           </div>
-          <p id="turnoutPct" class="text-[11px] font-semibold text-gray-500 mt-0.5">(0.0% dari presensi)</p>
+          <p id="turnoutPct" class="text-[11px] font-semibold text-gray-500 mt-0.5">(0.0% dari DPT)</p>
         </div>
       </div>
     </div>
@@ -107,15 +107,15 @@
       <!-- Kartu QR Code Alamat Presensi (Sejajar di kiri foto kandidat saat sesi dibuka) -->
       <div id="presensiQrSection" class="lg:col-span-3 bg-white rounded-2xl border-2 border-emerald-300 shadow-xs p-5 flex flex-col items-center justify-between text-center">
         <div class="w-full flex flex-col items-center">
-          <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider mb-2.5">
-            <span>📲</span>
-            <span>Presensi Peserta</span>
+          <span id="qrStageBadge" class="inline-flex items-center gap-1.5 bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider mb-2.5">
+            <span>📋</span>
+            <span>Tahap 1 • Pendataan DPT</span>
           </span>
-          <h2 class="text-base sm:text-lg font-black text-gray-900 leading-snug">
-            Scan QR Kehadiran
+          <h2 id="qrStageTitle" class="text-base sm:text-lg font-black text-gray-900 leading-snug">
+            Scan Daftar DPT
           </h2>
-          <p class="text-xs text-gray-500 mt-1 leading-relaxed">
-            Scan sebelum mengambil token voting
+          <p id="qrStageDesc" class="text-xs text-gray-500 mt-1 leading-relaxed">
+            Scan untuk mendaftarkan nama ke DPT
           </p>
         </div>
 
@@ -165,34 +165,36 @@
       <div id="runnerUpContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
     </div>
 
-    <!-- Daftar Peserta yang Sudah Presensi (Otomatis hilang saat pengumuman hasil tampil) -->
+    <!-- Daftar Peserta DPT / Hadir Live (Otomatis hilang saat pengumuman hasil tampil) -->
     <div id="livePresensiSection" class="bg-white rounded-2xl border border-gray-200 shadow-xs p-4 sm:p-6 mt-5">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-gray-100">
         <div class="flex items-center gap-2.5">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-          <h3 class="text-sm sm:text-base font-extrabold text-gray-900">
-            Peserta Hadir (Presensi Live)
+          <h3 id="liveListSectionTitle" class="text-sm sm:text-base font-extrabold text-gray-900">
+            Daftar Pemilih Tetap (DPT Live)
           </h3>
           <span id="livePresensiBadge" class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold px-2.5 py-0.5 rounded-full">
-            0 Hadir
+            0 Terdaftar DPT
           </span>
         </div>
         <span class="text-xs text-gray-400">Diperbarui otomatis setiap 3 detik</span>
       </div>
 
       <div id="liveAttendeeList" class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 max-h-80 overflow-y-auto pr-1">
-        <p class="text-xs text-gray-400 col-span-full text-center py-4">Memuat daftar peserta hadir...</p>
+        <p class="text-xs text-gray-400 col-span-full text-center py-4">Memuat daftar peserta...</p>
       </div>
     </div>
 
     <p id="footerStatusText" class="text-xs text-gray-400 mt-5 text-center font-medium">
-      Presensi & suara masuk diperbarui otomatis setiap 3 detik • Perolehan suara otomatis dibuka saat sesi ditutup
+      DPT, presensi & suara masuk diperbarui otomatis setiap 3 detik • Perolehan suara otomatis dibuka saat sesi ditutup
     </p>
   </div>
 
   <script>
     let wasSessionOpen = null;
     let candidatePhotoCache = {};
+    let latestStage = "dpt";
+    let latestTotalDpt = 0;
     let latestTotalPresent = 0;
     let latestTotalVotes = 0;
 
@@ -245,18 +247,59 @@
       }
     }
 
+    function updateStageLabels() {
+      const qrBadge = document.getElementById("qrStageBadge");
+      const qrTitle = document.getElementById("qrStageTitle");
+      const qrDesc = document.getElementById("qrStageDesc");
+      const listTitle = document.getElementById("liveListSectionTitle");
+      const presensiLabelTitle = document.getElementById("presensiLabelTitle");
+      const presensiSubLabel = document.getElementById("presensiSubLabel");
+
+      if (latestStage === "kehadiran") {
+        qrBadge.className = "inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider mb-2.5";
+        qrBadge.innerHTML = `<span>✅</span><span>Tahap 2 • Kehadiran</span>`;
+        qrTitle.textContent = "Scan Centang Kehadiran";
+        qrDesc.textContent = "Pilih nama dari DPT sebelum ambil token resmi";
+        listTitle.textContent = "Peserta Hadir (Verifikasi Kehadiran Live)";
+        presensiLabelTitle.textContent = "Kehadiran DPT:";
+        presensiSubLabel.textContent = "Tahap 2 • Verifikasi Kehadiran";
+      } else {
+        qrBadge.className = "inline-flex items-center gap-1.5 bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider mb-2.5";
+        qrBadge.innerHTML = `<span>📋</span><span>Tahap 1 • Pendataan DPT</span>`;
+        qrTitle.textContent = "Scan Daftar DPT";
+        qrDesc.textContent = "Daftarkan nama lengkap & sekolah ke DPT";
+        listTitle.textContent = "Daftar Pemilih Tetap (DPT Live)";
+        presensiLabelTitle.textContent = "Terdaftar DPT:";
+        presensiSubLabel.textContent = "Tahap 1 • Pendataan DPT";
+      }
+    }
+
     function updateHeaderCounters() {
-      document.getElementById("presensiTotalText").textContent = `${latestTotalPresent} Peserta`;
-      document.getElementById("livePresensiBadge").textContent = `${latestTotalPresent} Hadir`;
+      updateStageLabels();
+      const activeDenominator = latestStage === "kehadiran" ? latestTotalPresent : latestTotalDpt;
+
+      if (latestStage === "kehadiran") {
+        document.getElementById("presensiTotalText").textContent =
+          `${latestTotalPresent} / ${latestTotalDpt} DPT`;
+        document.getElementById("livePresensiBadge").textContent =
+          `${latestTotalPresent} Hadir`;
+      } else {
+        document.getElementById("presensiTotalText").textContent =
+          `${latestTotalDpt} DPT`;
+        document.getElementById("livePresensiBadge").textContent =
+          `${latestTotalDpt} Terdaftar DPT`;
+      }
 
       document.getElementById("turnoutText").textContent =
-        `${latestTotalVotes} / ${latestTotalPresent} Peserta`;
+        `${latestTotalVotes} / ${activeDenominator} Peserta`;
 
-      const turnoutPct = latestTotalPresent > 0
-        ? ((latestTotalVotes / latestTotalPresent) * 100).toFixed(1)
+      const turnoutPct = activeDenominator > 0
+        ? ((latestTotalVotes / activeDenominator) * 100).toFixed(1)
         : "0.0";
       document.getElementById("turnoutPct").textContent =
-        `(${turnoutPct}% dari presensi)`;
+        latestStage === "kehadiran"
+          ? `(${turnoutPct}% dari peserta hadir)`
+          : `(${turnoutPct}% dari DPT)`;
     }
 
     function parseVotingOpen(val) {
@@ -727,19 +770,32 @@
         const json = await res.json();
         if (!json.success) return;
 
-        const attendees = json.attendees || [];
-        latestTotalPresent = Number(json.total_present ?? attendees.length);
+        latestStage = json.stage || "dpt";
+        latestTotalDpt = Number(json.total_dpt ?? 0);
+        latestTotalPresent = Number(json.total_present ?? 0);
         updateHeaderCounters();
 
+        const listToRender = latestStage === "kehadiran"
+          ? (json.attendees || [])
+          : (json.latest_dpt || json.dpt || []);
+
         const container = document.getElementById("liveAttendeeList");
-        if (!attendees.length) {
-          container.innerHTML = `<p class="text-xs text-gray-400 col-span-full text-center py-4">Belum ada peserta yang mengisi presensi.</p>`;
+        if (!listToRender.length) {
+          container.innerHTML = latestStage === "kehadiran"
+            ? `<p class="text-xs text-gray-400 col-span-full text-center py-4">Belum ada peserta yang mencentang kehadiran.</p>`
+            : `<p class="text-xs text-gray-400 col-span-full text-center py-4">Belum ada peserta yang mendaftar DPT.</p>`;
           return;
         }
 
-        container.innerHTML = attendees
+        const totalShown = listToRender.length;
+        container.innerHTML = listToRender
           .map((p, idx) => {
-            const numberOrder = latestTotalPresent - idx;
+            const numberOrder = totalShown - idx;
+            const statusLabel = latestStage === "kehadiran" ? "✓ Hadir" : "📋 DPT";
+            const badgeClass = latestStage === "kehadiran"
+              ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+              : "text-blue-700 bg-blue-50 border-blue-200";
+
             return `
               <div class="flex items-center gap-2.5 bg-gray-50 hover:bg-emerald-50/40 border border-gray-200/80 rounded-xl px-3 py-2.5 transition">
                 <span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[11px] inline-flex items-center justify-center shrink-0">
@@ -749,8 +805,8 @@
                   <p class="text-xs sm:text-sm font-extrabold text-gray-900 truncate">${escapeHtml(p.full_name)}</p>
                   <p class="text-[11px] font-medium text-gray-500 truncate">${escapeHtml(p.school)}</p>
                 </div>
-                <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">
-                  ✓ Hadir
+                <span class="text-[10px] font-bold border ${badgeClass} px-2 py-0.5 rounded-full shrink-0">
+                  ${statusLabel}
                 </span>
               </div>
             `;
@@ -840,8 +896,9 @@
         const bannerKicker = document.getElementById("championBannerKicker");
         const bannerTitle = document.getElementById("championBannerTitle");
         const bannerSub = document.getElementById("championBannerSub");
-        const turnoutPct = latestTotalPresent > 0
-          ? ((latestTotalVotes / latestTotalPresent) * 100).toFixed(1)
+        const activeDenominator = latestStage === "kehadiran" ? latestTotalPresent : latestTotalDpt;
+        const turnoutPct = activeDenominator > 0
+          ? ((latestTotalVotes / activeDenominator) * 100).toFixed(1)
           : "0.0";
 
         // Kondisi 2A: Belum ada suara sama sekali (0 suara)
@@ -870,7 +927,7 @@
 
           banner.className = "mb-5 bg-gradient-to-r from-amber-500 via-orange-400 to-amber-500 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl text-center shadow-lg border-2 border-amber-300";
           bannerKicker.className = "text-[11px] sm:text-xs font-black uppercase tracking-widest text-amber-950";
-          bannerKicker.textContent = `⚖️ HASIL AKHIR SERI (DRAW) • SUARA MASUK: ${latestTotalVotes} / ${latestTotalPresent} (${turnoutPct}%) ⚖️`;
+          bannerKicker.textContent = `⚖️ HASIL AKHIR SERI (DRAW) • SUARA MASUK: ${latestTotalVotes} / ${activeDenominator} (${turnoutPct}%) ⚖️`;
           bannerTitle.className = "text-lg sm:text-2xl lg:text-3xl font-black text-gray-950 mt-0.5 leading-tight";
           bannerTitle.textContent = `Hasil Seri: ${topTiedCandidates.length} Kandidat Meraih ${maxVotes} Suara!`;
 
@@ -900,7 +957,7 @@
         const winner = ranked[0];
         banner.className = "mb-5 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl text-center shadow-lg border-2 border-amber-300";
         bannerKicker.className = "text-[11px] sm:text-xs font-black uppercase tracking-widest text-amber-950";
-        bannerKicker.textContent = `🏆 HASIL AKHIR PEMILIHAN RESMI • SUARA MASUK: ${latestTotalVotes} / ${latestTotalPresent} (${turnoutPct}%) 🏆`;
+        bannerKicker.textContent = `🏆 HASIL AKHIR PEMILIHAN RESMI • SUARA MASUK: ${latestTotalVotes} / ${activeDenominator} (${turnoutPct}%) 🏆`;
         bannerTitle.className = "text-lg sm:text-2xl lg:text-3xl font-black text-gray-950 mt-0.5 leading-tight";
         bannerTitle.textContent = `Selamat Kepada ${winner.name}!`;
         bannerSub.className = "text-xs sm:text-sm font-extrabold text-amber-950/90 mt-1";
