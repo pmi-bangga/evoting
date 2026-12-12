@@ -94,7 +94,79 @@
           </button>
         </div>
       </div>
+      <!-- Presensi Peserta & Upload CSV Daftar Sekolah -->
+      <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-extrabold text-gray-900">Data Presensi & Master Sekolah</h2>
+              <span id="presensiCountBadge" class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold px-2.5 py-0.5 rounded-full">
+                0 Hadir
+              </span>
+            </div>
+            <p class="text-xs text-gray-500 mt-0.5">
+              Unggah file CSV daftar SMA/SMK/MA Purbalingga untuk pilihan otomatis di <a href="/presensi" target="_blank" class="text-pmi-red font-bold underline">/presensi ↗</a>.
+            </p>
+          </div>
 
+          <div class="flex flex-wrap gap-2">
+            <label class="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition inline-flex items-center gap-1.5">
+              <span>📂 Upload CSV Sekolah</span>
+              <input type="file" id="schoolCsvInput" accept=".csv,.txt" class="hidden" onchange="handleSchoolCsvUpload(event)" />
+            </label>
+            <button
+              type="button"
+              onclick="downloadPresensiCSV()"
+              class="bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition"
+            >
+              Unduh CSV Hadir
+            </button>
+            <button
+              type="button"
+              onclick="resetAllPresensi()"
+              class="bg-pmi-soft hover:bg-red-100 text-pmi-red border border-pmi-border text-xs font-bold px-3.5 py-2.5 rounded-xl transition"
+            >
+              Reset Presensi
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
+          <span id="schoolMasterInfo" class="text-xs font-semibold text-gray-600">
+            Master Sekolah: 0 sekolah terdaftar
+          </span>
+          <div class="flex gap-2">
+            <input
+              type="text"
+              id="presensiSearchInput"
+              placeholder="Cari nama / sekolah / HP..."
+              onkeyup="loadPresensiAdmin()"
+              class="w-full sm:w-60 border border-gray-300 rounded-lg px-3 py-1.5 text-xs bg-white"
+            />
+            <button type="button" onclick="loadPresensiAdmin()" class="bg-white hover:bg-gray-100 border border-gray-300 px-3 py-1.5 rounded-lg text-xs font-semibold">
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-gray-200 bg-gray-50 text-[11px] text-gray-600 uppercase">
+                <th class="py-2.5 px-3">Nama & JK</th>
+                <th class="py-2.5 px-3">Sekolah</th>
+                <th class="py-2.5 px-3 hidden md:table-cell">TTL</th>
+                <th class="py-2.5 px-3 hidden lg:table-cell">Alamat</th>
+                <th class="py-2.5 px-3">No. HP</th>
+                <th class="py-2.5 px-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="presensiTableBody" class="divide-y divide-gray-100">
+              <tr><td colspan="6" class="py-5 text-center text-xs text-gray-400">Memuat data presensi...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
       <!-- Kelola Kandidat -->
       <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
