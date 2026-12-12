@@ -76,7 +76,7 @@
         </div>
 
         <div id="dashboardSection" class="hidden space-y-5 sm:space-y-6">
-            <!-- Status Bilik Suara -->
+            <!-- Status Bilik Suara (Tombol Toggle Tunggal) -->
             <div
                 class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
@@ -86,14 +86,10 @@
                         <span id="statsText" class="text-xs sm:text-sm font-medium text-gray-600"></span>
                     </div>
                 </div>
-                <div class="grid grid-cols-2 sm:flex gap-2.5">
-                    <button onclick="toggleVoting(true)"
-                        class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition text-center">
-                        Buka Sesi
-                    </button>
-                    <button onclick="toggleVoting(false)"
-                        class="bg-pmi-red hover:bg-pmi-dark text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition text-center">
-                        Tutup Sesi
+                <div class="flex">
+                    <button type="button" id="toggleSessionBtn" onclick="handleToggleSessionClick()"
+                        class="w-full sm:w-auto bg-gray-800 hover:bg-gray-900 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition text-center flex items-center justify-center gap-1.5 disabled:opacity-50">
+                        Memuat...
                     </button>
                 </div>
             </div>
@@ -405,6 +401,7 @@
         const PRINTED_STORAGE_KEY = "pmr_printed_tokens_v1";
         const DEFAULT_PREVIEW_AVATAR = "https://ui-avatars.com/api/?name=PMR&background=FFF1F2&color=E30613&bold=true&size=128";
         let adminPass = sessionStorage.getItem("pmr_admin_pass") || "";
+        let isVotingCurrentlyOpen = false;
         let currentCandidates = [];
         let allLoadedTokens = [];
         let allLoadedAttendees = [];
@@ -1343,13 +1340,20 @@
                 document.getElementById("dashboardSection").classList.remove("hidden");
                 document.getElementById("logoutBtn").classList.remove("hidden");
 
+                isVotingCurrentlyOpen = Boolean(data.voting_open);
                 const badge = document.getElementById("statusBadge");
-                if (data.voting_open) {
+                const toggleBtn = document.getElementById("toggleSessionBtn");
+
+                if (isVotingCurrentlyOpen) {
                     badge.textContent = "DIBUKA (AKTIF)";
                     badge.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800";
+                    toggleBtn.innerHTML = "<span>🔒</span><span>Tutup Sesi</span>";
+                    toggleBtn.className = "w-full sm:w-auto bg-pmi-red hover:bg-pmi-dark text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition text-center flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50";
                 } else {
                     badge.textContent = "DITUTUP (TERKUNCI)";
                     badge.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-pmi-soft text-pmi-red border border-pmi-border";
+                    toggleBtn.innerHTML = "<span>🔓</span><span>Buka Sesi</span>";
+                    toggleBtn.className = "w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition text-center flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50";
                 }
 
                 document.getElementById("statsText").textContent =
@@ -1728,24 +1732,35 @@
             }
         }
 
+        function handleToggleSessionClick() {
+            toggleVoting(!isVotingCurrentlyOpen);
+        }
+
         async function toggleVoting(openState) {
             const msg = openState
                 ? "Buka sesi voting sekarang? Semua pemegang token akan bisa mengirim suara."
                 : "Tutup sesi voting sekarang? Tidak ada suara baru yang bisa masuk setelah ini.";
             if (!confirm(msg)) return;
 
-            const res = await fetch("/api/admin", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${adminPass}`,
-                },
-                body: JSON.stringify({ action: "toggle_voting", voting_open: openState }),
-            });
+            const toggleBtn = document.getElementById("toggleSessionBtn");
+            if (toggleBtn) toggleBtn.disabled = true;
 
-            const data = await res.json();
-            alert(data.message);
-            loadDashboard();
+            try {
+                const res = await fetch("/api/admin", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${adminPass}`,
+                    },
+                    body: JSON.stringify({ action: "toggle_voting", voting_open: openState }),
+                });
+
+                const data = await res.json();
+                alert(data.message);
+                await loadDashboard();
+            } finally {
+                if (toggleBtn) toggleBtn.disabled = false;
+            }
         }
     </script>
 </body>
