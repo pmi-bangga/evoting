@@ -411,6 +411,154 @@
 
     if (adminPass) {
       loadDashboard();
+      let allLoadedAttendees = [];
+
+    async function loadPresensiAdmin() {
+      const q = document.getElementById("presensiSearchInput")?.value || "";
+      try {
+        const res = await fetch(`/api/presensi?q=${encodeURIComponent(q)}`, {
+          headers: { Authorization: `Bearer ${adminPass}` }
+        });
+        const data = await res.json();
+        if (!data.success) return;
+
+        allLoadedAttendees = data.attendees || [];
+        document.getElementById("presensiCountBadge").textContent = `${allLoadedAttendees.length} Hadir`;
+        document.getElementById("schoolMasterInfo").textContent = `Master Sekolah: ${data.school_count || 0} sekolah terdaftar`;
+
+        const tbody = document.getElementById("presensiTableBody");
+        if (!allLoadedAttendees.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-xs text-gray-400">Belum ada peserta yang mengisi presensi.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = allLoadedAttendees
+          .map(
+            (p) => `
+            <tr>
+              <td class="py-2.5 px-3">
+                <p class="font-bold text-gray-900">${escapeHtml(p.full_name)}</p>
+                <span class="text-[11px] text-gray-500">${escapeHtml(p.gender)}</span>
+              </td>
+              <td class="py-2.5 px-3 font-medium text-gray-800">${escapeHtml(p.school)}</td>
+              <td class="py-2.5 px-3 text-xs text-gray-600 hidden md:table-cell">${escapeHtml(p.birth_place)}, ${escapeHtml(p.birth_date)}</td>
+              <td class="py-2.5 px-3 text-xs text-gray-600 max-w-xs truncate hidden lg:table-cell">${escapeHtml(p.address)}</td>
+              <td class="py-2.5 px-3 font-mono text-xs text-gray-800">${escapeHtml(p.phone)}</td>
+              <td class="py-2.5 px-3 text-right">
+                <button
+                  type="button"
+                  onclick="deleteAttendance(${p.id}, '${escapeHtml(p.full_name).replace(/'/g, "\\'")}')"
+                  class="text-xs bg-pmi-soft hover:bg-red-100 text-pmi-red font-bold px-2.5 py-1 rounded-lg border border-pmi-border"
+                >
+                  Hapus
+                </button>
+              </td>
+            </tr>
+          `
+          )
+          .join("");
+      } catch (e) {
+        console.warn("Gagal memuat presensi:", e);
+      }
+    }
+
+    async function handleSchoolCsvUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const text = await file.text();
+      const lines = text
+        .split(/\r?\n/)
+        .map((line) => line.split(/[;,]/)[0].replace(/^["']|["']$/g, "").trim())
+        .filter((val) => val && !/^(no|nomor|nama[_\s]?sekolah|sekolah)$/i.test(val));
+
+      if (!lines.length) {
+        alert("File CSV kosong atau tidak berisi daftar nama sekolah.");
+        event.target.value = "";
+        return;
+      }
+
+      const replaceOld = confirm(
+        `Ditemukan ${lines.length} nama sekolah dari file "${file.name}".\n\nKlik OK untuk MENGGANTI daftar sekolah lama, atau Cancel untuk MENAMBAHKAN ke daftar yang sudah ada.`
+      );
+
+      const res = await fetch("/api/presensi", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminPass}`
+        },
+        body: JSON.stringify({
+          action: "upload_schools",
+          schools: lines,
+          replace: replaceOld
+        })
+      });
+
+      const data = await res.json();
+      alert(data.message);
+      event.target.value = "";
+      loadPresensiAdmin();
+    }
+
+    async function deleteAttendance(id, name) {
+      if (!confirm(`Hapus data presensi atas nama "${name}"?`)) return;
+      const res = await fetch("/api/presensi", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminPass}`
+        },
+        body: JSON.stringify({ action: "delete_attendance", id })
+      });
+      const data = await res.json();
+      alert(data.message);
+      loadPresensiAdmin();
+    }
+
+    async function resetAllPresensi() {
+      const check = prompt('Ketik "HAPUS" untuk mengosongkan seluruh daftar presensi peserta:');
+      if (check !== "HAPUS") return;
+      const res = await fetch("/api/presensi", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminPass}`
+        },
+        body: JSON.stringify({ action: "reset_attendance" })
+      });
+      const data = await res.json();
+      alert(data.message);
+      loadPresensiAdmin();
+    }
+
+    function downloadPresensiCSV() {
+      if (!allLoadedAttendees.length) {
+        alert("Belum ada data presensi untuk diunduh.");
+        return;
+      }
+      const header = ["no,nama_lengkap,sekolah,jenis_kelamin,tempat_lahir,tanggal_lahir,alamat,no_handphone,waktu_presensi"];
+      const rows = allLoadedAttendees.map((p, idx) =>
+        [
+          idx + 1,
+          `"${String(p.full_name).replace(/"/g, '""')}"`,
+          `"${String(p.school).replace(/"/g, '""')}"`,
+          `"${String(p.gender).replace(/"/g, '""')}"`,
+          `"${String(p.birth_place).replace(/"/g, '""')}"`,
+          `"${String(p.birth_date).replace(/"/g, '""')}"`,
+          `"${String(p.address).replace(/"/g, '""')}"`,
+          `"${String(p.phone).replace(/"/g, '""')}"`,
+          `"${String(p.created_at || "").replace(/"/g, '""')}"`
+        ].join(",")
+      );
+      const blob = new Blob([header.concat(rows).join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `presensi-pmr-2026-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
     }
 
     function setTokenFilter(filterType) {
