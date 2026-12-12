@@ -99,7 +99,7 @@
             </div>
 
             <!-- Presensi Peserta & Upload CSV Daftar Sekolah -->
-            <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 space-y-5">
+            <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <div class="flex items-center gap-2">
@@ -110,7 +110,7 @@
                             </span>
                         </div>
                         <p class="text-xs text-gray-500 mt-0.5">
-                            Unggah file CSV daftar SMA/SMK/MA Purbalingga untuk pilihan otomatis di <a href="/presensi"
+                            Unggah CSV atau tambah sekolah satuan untuk pilihan di <a href="/presensi"
                                 target="_blank" class="text-pmi-red font-bold underline">/presensi ↗</a>.
                         </p>
                     </div>
@@ -132,6 +132,22 @@
                         </button>
                     </div>
                 </div>
+
+                <!-- Form Tambah Sekolah Satuan -->
+                <form id="addSchoolForm" onsubmit="handleAddSingleSchool(event)"
+                    class="flex flex-col sm:flex-row sm:items-center gap-2 bg-blue-50/60 p-3 rounded-xl border border-blue-200">
+                    <div class="flex-1">
+                        <label for="newSchoolNameInput" class="sr-only">Tambah Nama Sekolah Baru</label>
+                        <input type="text" id="newSchoolNameInput"
+                            placeholder="Tambah sekolah satuan jika belum terdaftar (contoh: SMA NEGERI 1 BOBOTSARI)..."
+                            required minlength="3"
+                            class="w-full border border-blue-200 rounded-lg px-3 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                    </div>
+                    <button type="submit" id="addSchoolBtn"
+                        class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-lg transition shrink-0">
+                        + Tambah Sekolah
+                    </button>
+                </form>
 
                 <div
                     class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
@@ -489,7 +505,49 @@
         }
         // =================================================================================
 
-        // ==================== PRESENSI & UPLOAD CSV SEKOLAH ====================
+        // ==================== PRESENSI, TAMBAH SEKOLAH & UPLOAD CSV ====================
+        async function handleAddSingleSchool(event) {
+            event.preventDefault();
+            const input = document.getElementById("newSchoolNameInput");
+            const btn = document.getElementById("addSchoolBtn");
+            const schoolName = String(input?.value || "").replace(/\s+/g, " ").trim();
+
+            if (schoolName.length < 3) {
+                alert("Masukkan nama sekolah minimal 3 karakter.");
+                return;
+            }
+
+            const origText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = "Menyimpan...";
+
+            try {
+                const res = await fetch("/api/presensi", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${adminPass}`
+                    },
+                    body: JSON.stringify({
+                        action: "add_school",
+                        name: schoolName
+                    })
+                });
+
+                const data = await res.json();
+                alert(data.message || "Selesai.");
+                if (data.success) {
+                    input.value = "";
+                    loadPresensiAdmin();
+                }
+            } catch (err) {
+                alert("Gagal menambahkan sekolah: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = origText;
+            }
+        }
+
         async function loadPresensiAdmin() {
             const q = document.getElementById("presensiSearchInput")?.value || "";
             try {
