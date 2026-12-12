@@ -41,7 +41,7 @@
   <div id="topRedStripe" class="bg-pmi-red h-2 w-full"></div>
 
   <div id="mainWrapper" class="max-w-6xl mx-auto p-3.5 sm:p-6 lg:p-8 transition-all duration-300">
-    <!-- Header Utama (Otomatis disembunyikan saat hasil akhir tampil agar naik & tanpa scroll) -->
+    <!-- Header Utama (Otomatis hilang saat pengumuman hasil tampil) -->
     <div id="mainHeader" class="bg-white p-4 sm:p-5 lg:px-6 rounded-2xl border border-gray-200 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
       <div class="flex items-center gap-3 sm:gap-4 flex-1">
         <img
@@ -90,60 +90,15 @@
       </div>
     </div>
 
-    <!-- Spanduk Hasil Akhir (Langsung di puncak layar saat mode fullscreen hasil) -->
-    <div id="championBanner" class="hidden mb-5 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl shadow-lg border-2 border-amber-300 relative">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
-        <!-- Info Partisipasi Ringkas -->
-        <div class="flex items-center justify-center lg:justify-start gap-2 order-2 lg:order-1">
-          <span id="compactStatsPill" class="inline-flex items-center gap-1.5 bg-white/85 backdrop-blur-xs text-gray-900 border border-amber-600/30 text-[11px] sm:text-xs font-extrabold px-3 py-1 rounded-full">
-            Suara Masuk: 0 / 0 (0.0%)
-          </span>
-        </div>
-
-        <!-- Judul Pengumuman Utama -->
-        <div class="text-center flex-1 order-1 lg:order-2">
-          <p id="championBannerKicker" class="text-[11px] sm:text-xs font-black uppercase tracking-widest text-amber-950">
-            🏆 HASIL AKHIR PEMILIHAN RESMI 🏆
-          </p>
-          <h2 id="championBannerTitle" class="text-lg sm:text-2xl lg:text-3xl font-black text-gray-950 mt-0.5 leading-tight">
-            Selamat Kepada Peraih Suara Terbanyak!
-          </h2>
-          <p id="championBannerSub" class="hidden text-xs sm:text-sm font-extrabold text-amber-950/90 mt-1"></p>
-        </div>
-
-        <!-- Tombol Aksi Layar Penuh & Konfeti -->
-        <div class="flex items-center justify-center lg:justify-end gap-1.5 order-3 shrink-0">
-          <button
-            type="button"
-            id="confettiReplayBtn"
-            onclick="launchConfetti()"
-            class="hidden bg-gray-950 hover:bg-gray-800 text-amber-300 font-extrabold text-xs px-3 py-1.5 rounded-xl shadow-xs transition items-center gap-1"
-            title="Ulangi animasi konfeti"
-          >
-            <span>🎊</span>
-            <span>Rayakan</span>
-          </button>
-          <button
-            type="button"
-            id="fullscreenBtn"
-            onclick="toggleBrowserFullscreen()"
-            class="bg-white/90 hover:bg-white text-gray-900 border border-amber-600/30 font-extrabold text-xs px-3 py-1.5 rounded-xl shadow-xs transition inline-flex items-center gap-1"
-            title="Masuk / Keluar Mode Layar Penuh Browser"
-          >
-            <span>⛶</span>
-            <span id="fullscreenBtnText">Fullscreen</span>
-          </button>
-          <button
-            type="button"
-            id="toggleHeaderBtn"
-            onclick="togglePresentationHeader()"
-            class="bg-white/75 hover:bg-white text-gray-800 border border-amber-600/20 font-bold text-xs px-2.5 py-1.5 rounded-xl transition inline-flex items-center gap-1"
-            title="Tampilkan atau sembunyikan header judul & presensi"
-          >
-            <span id="toggleHeaderBtnText">☰ Header</span>
-          </button>
-        </div>
-      </div>
+    <!-- Spanduk Hasil Akhir (Langsung di puncak layar tanpa tombol) -->
+    <div id="championBanner" class="hidden mb-5 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl text-center shadow-lg border-2 border-amber-300">
+      <p id="championBannerKicker" class="text-[11px] sm:text-xs font-black uppercase tracking-widest text-amber-950">
+        🏆 HASIL AKHIR PEMILIHAN RESMI 🏆
+      </p>
+      <h2 id="championBannerTitle" class="text-lg sm:text-2xl lg:text-3xl font-black text-gray-950 mt-0.5 leading-tight">
+        Selamat Kepada Peraih Suara Terbanyak!
+      </h2>
+      <p id="championBannerSub" class="hidden text-xs sm:text-sm font-extrabold text-amber-950/90 mt-1"></p>
     </div>
 
     <!-- Area Kandidat (Mode Rahasia saat Live / Podium Juara / Kartu Seri Draw saat Ditutup) -->
@@ -162,7 +117,7 @@
       <div id="runnerUpContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
     </div>
 
-    <!-- Daftar Peserta yang Sudah Presensi (Real-Time - Otomatis disembunyikan saat hasil tampil) -->
+    <!-- Daftar Peserta yang Sudah Presensi (Otomatis hilang saat pengumuman hasil tampil) -->
     <div id="livePresensiSection" class="bg-white rounded-2xl border border-gray-200 shadow-xs p-4 sm:p-6 mt-6">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-gray-100">
         <div class="flex items-center gap-2.5">
@@ -189,7 +144,6 @@
 
   <script>
     let wasSessionOpen = null;
-    let forceShowHeaderOnResults = false;
     let candidatePhotoCache = {};
     let latestTotalPresent = 0;
     let latestTotalVotes = 0;
@@ -210,11 +164,6 @@
         : "0.0";
       document.getElementById("turnoutPct").textContent =
         `(${turnoutPct}% dari presensi)`;
-
-      const compactPill = document.getElementById("compactStatsPill");
-      if (compactPill) {
-        compactPill.textContent = `Presensi: ${latestTotalPresent} • Suara Masuk: ${latestTotalVotes} (${turnoutPct}%)`;
-      }
     }
 
     function parseVotingOpen(val) {
@@ -241,60 +190,25 @@
       return getFallbackAvatar(c.name, c.number);
     }
 
-    function toggleBrowserFullscreen() {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.().catch(() => {});
-      } else {
-        document.exitFullscreen?.().catch(() => {});
-      }
-    }
-
-    document.addEventListener("fullscreenchange", () => {
-      const label = document.getElementById("fullscreenBtnText");
-      if (label) {
-        label.textContent = document.fullscreenElement ? "Keluar Fullscreen" : "Fullscreen";
-      }
-    });
-
-    function togglePresentationHeader() {
-      forceShowHeaderOnResults = !forceShowHeaderOnResults;
-      applyResultsPresentationLayout(false);
-    }
-
     function applyResultsPresentationLayout(votingOpen) {
       const wrapper = document.getElementById("mainWrapper");
       const topStripe = document.getElementById("topRedStripe");
       const mainHeader = document.getElementById("mainHeader");
       const presensiSection = document.getElementById("livePresensiSection");
       const footerText = document.getElementById("footerStatusText");
-      const toggleHeaderBtnText = document.getElementById("toggleHeaderBtnText");
 
       if (votingOpen) {
-        forceShowHeaderOnResults = false;
         topStripe.classList.remove("hidden");
         mainHeader.classList.remove("hidden");
         presensiSection.classList.remove("hidden");
         footerText.classList.remove("hidden");
         wrapper.className = "max-w-6xl mx-auto p-3.5 sm:p-6 lg:p-8 transition-all duration-300";
-        return;
-      }
-
-      // Saat hasil tampil: default sembunyikan judul header & presensi agar naik, luas, dan tanpa scroll
-      const hideChrome = !forceShowHeaderOnResults;
-      if (hideChrome) {
+      } else {
         topStripe.classList.add("hidden");
         mainHeader.classList.add("hidden");
         presensiSection.classList.add("hidden");
         footerText.classList.add("hidden");
         wrapper.className = "max-w-[1440px] w-full mx-auto px-4 sm:px-8 lg:px-12 py-3 sm:py-5 min-h-screen flex flex-col justify-center transition-all duration-300";
-        if (toggleHeaderBtnText) toggleHeaderBtnText.textContent = "☰ Header";
-      } else {
-        topStripe.classList.remove("hidden");
-        mainHeader.classList.remove("hidden");
-        presensiSection.classList.remove("hidden");
-        footerText.classList.remove("hidden");
-        wrapper.className = "max-w-[1440px] w-full mx-auto px-4 sm:px-8 lg:px-12 py-4 sm:py-6 transition-all duration-300";
-        if (toggleHeaderBtnText) toggleHeaderBtnText.textContent = "✕ Sembunyikan Header";
       }
     }
 
@@ -324,48 +238,19 @@
 
     function syncSessionUiState(votingOpen, outcomeMode = "winner") {
       const banner = document.getElementById("championBanner");
-      const replayBtn = document.getElementById("confettiReplayBtn");
       const liveBadge = document.getElementById("liveBadge");
-      const footerText = document.getElementById("footerStatusText");
 
       applyResultsPresentationLayout(votingOpen);
 
       if (votingOpen) {
         banner.classList.add("hidden");
-        replayBtn.classList.add("hidden");
-        replayBtn.classList.remove("inline-flex");
-
         liveBadge.className = "inline-flex items-center gap-1.5 bg-pmi-soft text-pmi-red border border-pmi-border text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
         liveBadge.innerHTML = `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-pmi-red animate-ping"></span><span>Live Voting</span>`;
-        footerText.textContent = "Presensi & suara masuk diperbarui otomatis setiap 3 detik • Perolehan suara otomatis dibuka saat sesi ditutup";
       } else {
         banner.classList.remove("hidden");
 
-        if (outcomeMode === "draw") {
-          replayBtn.classList.add("hidden");
-          replayBtn.classList.remove("inline-flex");
-
-          liveBadge.className = "inline-flex items-center gap-1.5 bg-orange-100 text-orange-900 border border-orange-300 text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
-          liveBadge.innerHTML = `<span>⚖️</span><span>Hasil Seri (Draw)</span>`;
-          footerText.textContent = "Hasil Akhir Seri (Suara Imbang) • Youth Conference PMR 2026 PMI Kab. Purbalingga";
-        } else if (outcomeMode === "zero") {
-          replayBtn.classList.add("hidden");
-          replayBtn.classList.remove("inline-flex");
-
-          liveBadge.className = "inline-flex items-center gap-1.5 bg-gray-100 text-gray-700 border border-gray-300 text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
-          liveBadge.innerHTML = `<span>🔒</span><span>Sesi Ditutup</span>`;
-          footerText.textContent = "Sesi Voting Ditutup • Belum Ada Suara Masuk";
-        } else {
-          replayBtn.classList.remove("hidden");
-          replayBtn.classList.add("inline-flex");
-
-          liveBadge.className = "inline-flex items-center gap-1.5 bg-amber-100 text-amber-900 border border-amber-300 text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
-          liveBadge.innerHTML = `<span>🏆</span><span>Hasil Final</span>`;
-          footerText.textContent = "Hasil Resmi Pemilihan • Youth Conference PMR 2026 PMI Kab. Purbalingga";
-
-          if (wasSessionOpen === true || wasSessionOpen === null) {
-            launchConfetti();
-          }
+        if (outcomeMode === "winner" && (wasSessionOpen === true || wasSessionOpen === null)) {
+          launchConfetti();
         }
       }
 
@@ -816,7 +701,7 @@
           return;
         }
 
-        // 1. Jika sesi masih dibuka -> sembunyikan perolehan suara
+        // 1. Jika sesi masih dibuka -> tampilkan header & sembunyikan perolehan suara
         if (votingOpen) {
           syncSessionUiState(true);
           runnerUpSection.classList.add("hidden");
@@ -836,7 +721,7 @@
           return;
         }
 
-        // 2. Sesi sudah ditutup -> urutkan perolehan suara
+        // 2. Sesi sudah ditutup -> otomatis hilangkan header & tampilkan hasil pengumuman
         const ranked = [...candidates].sort((a, b) => {
           if (Number(b.total_votes) !== Number(a.total_votes)) {
             return Number(b.total_votes) - Number(a.total_votes);
@@ -849,11 +734,14 @@
         const bannerKicker = document.getElementById("championBannerKicker");
         const bannerTitle = document.getElementById("championBannerTitle");
         const bannerSub = document.getElementById("championBannerSub");
+        const turnoutPct = latestTotalPresent > 0
+          ? ((latestTotalVotes / latestTotalPresent) * 100).toFixed(1)
+          : "0.0";
 
         // Kondisi 2A: Belum ada suara sama sekali (0 suara)
         if (totalVotes === 0 || maxVotes === 0) {
           syncSessionUiState(false, "zero");
-          banner.className = "mb-5 bg-gray-100 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl shadow-xs border-2 border-gray-300 relative";
+          banner.className = "mb-5 bg-gray-100 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl text-center shadow-xs border-2 border-gray-300";
           bannerKicker.className = "text-[11px] sm:text-xs font-black uppercase tracking-widest text-gray-600";
           bannerKicker.textContent = "🔒 SESI VOTING DITUTUP • YOUTH CONFERENCE PMR 2026";
           bannerTitle.className = "text-lg sm:text-2xl font-black text-gray-900 mt-0.5";
@@ -874,9 +762,9 @@
         if (topTiedCandidates.length > 1) {
           syncSessionUiState(false, "draw");
 
-          banner.className = "mb-5 bg-gradient-to-r from-amber-500 via-orange-400 to-amber-500 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl shadow-lg border-2 border-amber-300 relative";
+          banner.className = "mb-5 bg-gradient-to-r from-amber-500 via-orange-400 to-amber-500 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl text-center shadow-lg border-2 border-amber-300";
           bannerKicker.className = "text-[11px] sm:text-xs font-black uppercase tracking-widest text-amber-950";
-          bannerKicker.textContent = "⚖️ HASIL AKHIR SERI (DRAW) • YOUTH CONFERENCE PMR 2026 ⚖️";
+          bannerKicker.textContent = `⚖️ HASIL AKHIR SERI (DRAW) • SUARA MASUK: ${latestTotalVotes} / ${latestTotalPresent} (${turnoutPct}%) ⚖️`;
           bannerTitle.className = "text-lg sm:text-2xl lg:text-3xl font-black text-gray-950 mt-0.5 leading-tight";
           bannerTitle.textContent = `Hasil Seri: ${topTiedCandidates.length} Kandidat Meraih ${maxVotes} Suara!`;
 
@@ -904,9 +792,9 @@
         syncSessionUiState(false, "winner");
 
         const winner = ranked[0];
-        banner.className = "mb-5 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl shadow-lg border-2 border-amber-300 relative";
+        banner.className = "mb-5 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl text-center shadow-lg border-2 border-amber-300";
         bannerKicker.className = "text-[11px] sm:text-xs font-black uppercase tracking-widest text-amber-950";
-        bannerKicker.textContent = "🏆 HASIL AKHIR PEMILIHAN RESMI • YOUTH CONFERENCE PMR 2026 🏆";
+        bannerKicker.textContent = `🏆 HASIL AKHIR PEMILIHAN RESMI • SUARA MASUK: ${latestTotalVotes} / ${latestTotalPresent} (${turnoutPct}%) 🏆`;
         bannerTitle.className = "text-lg sm:text-2xl lg:text-3xl font-black text-gray-950 mt-0.5 leading-tight";
         bannerTitle.textContent = `Selamat Kepada ${winner.name}!`;
         bannerSub.className = "text-xs sm:text-sm font-extrabold text-amber-950/90 mt-1";
