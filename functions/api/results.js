@@ -1,41 +1,8 @@
-function jsonResponse(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      "Content-Type": "application/json",
-      "Cache-Control": "no-store"
-    }
-  });
-}
-
 export async function onRequestGet({ env }) {
   try {
-    let votingOpen = true;
-    try {
-      const settingRow = await env.DB.prepare(
-        "SELECT value FROM settings WHERE key = 'voting_open'"
-      ).first();
-      if (settingRow && settingRow.value !== undefined) {
-        votingOpen =
-          settingRow.value === "1" ||
-          settingRow.value === 1 ||
-          settingRow.value === "true" ||
-          settingRow.value === true;
-      }
-    } catch (e) {
-      try {
-        const altRow = await env.DB.prepare(
-          "SELECT voting_open FROM settings LIMIT 1"
-        ).first();
-        if (altRow && altRow.voting_open !== undefined) {
-          votingOpen =
-            altRow.voting_open === "1" ||
-            altRow.voting_open === 1 ||
-            altRow.voting_open === "true" ||
-            altRow.voting_open === true;
-        }
-      } catch (e2) {}
-    }
+    const setting = await env.DB.prepare(
+      "SELECT value FROM settings WHERE key = 'voting_open'"
+    ).first();
 
     const { results: candidates } = await env.DB.prepare(`
       SELECT
@@ -55,25 +22,31 @@ export async function onRequestGet({ env }) {
     const tokenStats = await env.DB.prepare(`
       SELECT
         COUNT(*) AS total_tokens,
-        COALESCE(SUM(CASE WHEN is_used = 1 THEN 1 ELSE 0 END), 0) AS used_tokens
+        SUM(CASE WHEN is_used = 1 THEN 1 ELSE 0 END) AS used_tokens
       FROM tokens
     `).first();
 
-    const totalTokens = Number(tokenStats?.total_tokens || 0);
-    const usedTokens = Number(tokenStats?.used_tokens || 0);
+    const demoRow = await env.DB.prepare(`
+      SELECT token
+      FROM tokens
+      WHERE UPPER(token) LIKE 'DEMO%'
+      LIMIT 1
+    `).first();
 
-    return jsonResponse({
+    return Response.json({
       success: true,
-      voting_open: votingOpen,
+      voting_open: setting?.value === "1",
       candidates: candidates || [],
       stats: {
-        total_tokens: totalTokens,
-        used_tokens: usedTokens,
-        total: totalTokens,
-        used: usedTokens
-      }
+        total_tokens: Number(tokenStats?.total_tokens || 0),
+        used_tokens: Number(tokenStats?.used_tokens || 0),
+      },
+      demo_token: demoRow?.token || null,
     });
   } catch (err) {
-    return jsonResponse({ success: false, message: err.message }, 500);
+    return Response.json(
+      { success: false, message: "Gagal memuat hasil voting." },
+      { status: 500 }
+    );
   }
 }
