@@ -118,6 +118,42 @@ export async function onRequestPost({ request, env }) {
     await ensureTables(env);
 
     // ==================== AKSI KHUSUS ADMIN ====================
+    if (body.action === "add_school") {
+      if (!isAuthorized(request, env)) {
+        return jsonResponse({ success: false, message: "Unauthorized" }, 401);
+      }
+
+      const rawName = String(body.name || "").replace(/\s+/g, " ").trim();
+      if (rawName.length < 3) {
+        return jsonResponse({
+          success: false,
+          message: "Nama sekolah minimal terdiri dari 3 karakter."
+        }, 400);
+      }
+
+      const existing = await env.DB.prepare(
+        "SELECT id, name FROM schools WHERE LOWER(TRIM(name)) = LOWER(?)"
+      )
+        .bind(rawName)
+        .first();
+
+      if (existing) {
+        return jsonResponse({
+          success: false,
+          message: `Sekolah "${existing.name}" sudah terdaftar di sistem.`
+        }, 409);
+      }
+
+      await env.DB.prepare("INSERT INTO schools (name) VALUES (?)")
+        .bind(rawName)
+        .run();
+
+      return jsonResponse({
+        success: true,
+        message: `Sekolah "${rawName}" berhasil ditambahkan ke daftar.`
+      });
+    }
+
     if (body.action === "toggle_token_mark") {
       if (!isAuthorized(request, env)) {
         return jsonResponse({ success: false, message: "Unauthorized" }, 401);
