@@ -196,16 +196,29 @@ export async function onRequestPost({ request, env }) {
       const nextStage = body.stage === "kehadiran" ? "kehadiran" : "dpt";
 
       if (nextStage === "kehadiran") {
-        // Pengaman: cek apakah sudah ada suara resmi (non-DEMO) yang masuk
+        // Pengaman: auto-reset hanya berjalan jika belum ada suara resmi & masih ada sisa data DEMO
         let hasOfficialVotes = false;
+        let hasDemoLeftover = false;
+
         try {
           const officialUsed = await env.DB.prepare(
             "SELECT COUNT(*) AS cnt FROM tokens WHERE UPPER(token) NOT LIKE 'DEMO%' AND is_used = 1"
           ).first();
           hasOfficialVotes = Number(officialUsed?.cnt || 0) > 0;
+
+          const demoCount = await env.DB.prepare(
+            "SELECT COUNT(*) AS cnt FROM tokens WHERE UPPER(token) LIKE 'DEMO%'"
+          ).first();
+          const voteCount = await env.DB.prepare(
+            "SELECT COUNT(*) AS cnt FROM votes"
+          ).first();
+
+          hasDemoLeftover =
+            !hasOfficialVotes &&
+            (Number(demoCount?.cnt || 0) > 0 || Number(voteCount?.cnt || 0) > 0);
         } catch (e) {}
 
-        if (!hasOfficialVotes) {
+        if (hasDemoLeftover) {
           await env.DB.batch([
             env.DB.prepare(`
               INSERT INTO settings (key, value) VALUES ('presensi_stage', 'kehadiran')
@@ -215,7 +228,10 @@ export async function onRequestPost({ request, env }) {
               INSERT INTO settings (key, value) VALUES ('voting_open', '0')
               ON CONFLICT(key) DO UPDATE SET value = excluded.value
             `),
-            env.DB.prepare("UPDATE settings SET value = '0' WHERE key = 'is_open'"),
+            env.DB.prepare(`
+              INSERT INTO settings (key, value) VALUES ('is_open', '0')
+              ON CONFLICT(key) DO UPDATE SET value = excluded.value
+            `),
             env.DB.prepare("DELETE FROM votes"),
             env.DB.prepare("DELETE FROM tokens WHERE UPPER(token) LIKE 'DEMO%'"),
             env.DB.prepare("UPDATE tokens SET is_used = 0"),
