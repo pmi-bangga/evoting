@@ -72,7 +72,9 @@ async function getCurrentStage(env) {
   const row = await env.DB.prepare(
     "SELECT value FROM settings WHERE key = 'presensi_stage'"
   ).first();
-  return row?.value === "kehadiran" ? "kehadiran" : "dpt";
+  if (row?.value === "kehadiran") return "kehadiran";
+  if (row?.value === "voting_ulang") return "voting_ulang";
+  return "dpt";
 }
 
 export async function onRequestGet({ request, env }) {
@@ -89,7 +91,7 @@ export async function onRequestGet({ request, env }) {
       return jsonResponse({ success: true, schools: results || [] });
     }
 
-    // 2. Data Publik untuk Halaman Presensi (Cek Tahap DPT / Daftar Centang Kehadiran)
+    // 2. Data Publik untuk Halaman Presensi
     if (url.searchParams.get("public") === "1") {
       const stage = await getCurrentStage(env);
       const { results } = await env.DB.prepare(`
@@ -193,10 +195,10 @@ export async function onRequestPost({ request, env }) {
         return jsonResponse({ success: false, message: "Unauthorized" }, 401);
       }
 
-      const nextStage = body.stage === "kehadiran" ? "kehadiran" : "dpt";
+      const allowedStages = ["dpt", "kehadiran", "voting_ulang"];
+      const nextStage = allowedStages.includes(body.stage) ? body.stage : "dpt";
 
       if (nextStage === "kehadiran") {
-        // Pengaman: auto-reset hanya berjalan jika belum ada suara resmi & masih ada sisa data DEMO
         let hasOfficialVotes = false;
         let hasDemoLeftover = false;
 
@@ -241,7 +243,7 @@ export async function onRequestPost({ request, env }) {
           return jsonResponse({
             success: true,
             stage: "kehadiran",
-            message: "Tahap 2 (Centang Kehadiran) aktif, data demo dibersihkan, dan sesi voting otomatis ditutup (belum dibuka)."
+            message: "Tahap 2 (Centang Kehadiran) aktif, data demo dibersihkan, dan sesi voting otomatis ditutup."
           });
         }
       }
@@ -251,12 +253,16 @@ export async function onRequestPost({ request, env }) {
         ON CONFLICT(key) DO UPDATE SET value = excluded.value
       `).bind(nextStage).run();
 
+      const stageMessages = {
+        dpt: "Mode diubah ke Tahap 1: Pendataan DPT.",
+        kehadiran: "Mode diubah ke Tahap 2: Centang Kehadiran dari Daftar DPT.",
+        voting_ulang: "Mode diubah ke Tahap 3: E-Voting Ulang (QR Code langsung ke Bilik Suara)."
+      };
+
       return jsonResponse({
         success: true,
         stage: nextStage,
-        message: nextStage === "kehadiran"
-          ? "Mode diubah ke Tahap 2: Centang Kehadiran dari Daftar DPT."
-          : "Mode diubah ke Tahap 1: Pendataan DPT."
+        message: stageMessages[nextStage]
       });
     }
 
@@ -287,6 +293,10 @@ export async function onRequestPost({ request, env }) {
         env.DB.prepare("DELETE FROM votes"),
         env.DB.prepare("UPDATE tokens SET is_used = 0"),
         env.DB.prepare(`
+          INSERT INTO settings (key, value) VALUES ('presensi_stage', 'voting_ulang')
+          ON CONFLICT(key) DO UPDATE SET value = excluded.value
+        `),
+        env.DB.prepare(`
           INSERT INTO settings (key, value) VALUES ('voting_open', '0')
           ON CONFLICT(key) DO UPDATE SET value = excluded.value
         `),
@@ -298,7 +308,8 @@ export async function onRequestPost({ request, env }) {
 
       return jsonResponse({
         success: true,
-        message: "Suara direset! Seluruh token yang dipegang peserta kembali aktif (belum digunakan) dan sesi ditutup sementara."
+        stage: "voting_ulang",
+        message: "Suara direset & Tahap 3 (E-Voting Ulang) aktif! Token lama kembali berlaku dan QR Code langsung ke Bilik Suara."
       });
     }
 
