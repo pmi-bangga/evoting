@@ -904,25 +904,28 @@
           ? ((latestTotalVotes / activeDenominator) * 100).toFixed(1)
           : "0.0";
 
-        // Kondisi 2A: Belum ada suara sama sekali (0 suara)
+        // Kondisi 2A: Sesi belum dibuka (0 suara) -> tetap tampilkan QR Presensi agar peserta bisa scan
         if (totalVotes === 0 || maxVotes === 0) {
-          syncSessionUiState(false, "zero");
-          banner.className = "mb-5 bg-gray-100 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl text-center shadow-sm border-2 border-gray-300";
-          bannerKicker.className = "text-[11px] sm:text-xs font-black uppercase tracking-widest text-gray-600";
-          bannerKicker.textContent = "🔒 SESI VOTING DITUTUP • YOUTH CONFERENCE PMR 2026";
-          bannerTitle.className = "text-lg sm:text-2xl font-black text-gray-900 mt-0.5";
-          bannerTitle.textContent = "Belum Ada Suara Masuk (0 Suara)";
-          bannerSub.classList.add("hidden");
+          applyResultsPresentationLayout(true);
+          banner.classList.add("hidden");
+          runnerUpSection.classList.add("hidden");
+          wasSessionOpen = false;
+
+          const liveBadge = document.getElementById("liveBadge");
+          liveBadge.className = "inline-flex items-center gap-1.5 bg-amber-50 text-amber-800 border border-amber-300 text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
+          liveBadge.innerHTML = `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-500"></span><span>Sesi Belum Dibuka</span>`;
 
           const byNumber = [...candidates].sort((a, b) => Number(a.number) - Number(b.number));
-          podiumContainer.className = byNumber.length === 2
-            ? "grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto w-full"
-            : "grid grid-cols-1 md:grid-cols-3 gap-6 w-full";
-          podiumContainer.innerHTML = byNumber.map((c) => renderZeroVoteCard(c)).join("");
-          runnerUpSection.classList.add("hidden");
+          if (byNumber.length === 1) {
+            podiumContainer.className = "grid grid-cols-1 max-w-md mx-auto w-full h-full";
+          } else if (byNumber.length === 2) {
+            podiumContainer.className = "grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 w-full h-full";
+          } else {
+            podiumContainer.className = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-5 w-full h-full";
+          }
+          podiumContainer.innerHTML = byNumber.map((c) => renderBlindCandidateCard(c)).join("");
           return;
         }
-
         // Kondisi 2B: SERI / DRAW pada suara terbanyak
         const topTiedCandidates = ranked.filter((c) => Number(c.total_votes) === maxVotes);
         if (topTiedCandidates.length > 1) {
