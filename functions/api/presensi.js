@@ -15,33 +15,48 @@ function isAuthorized(request, env) {
   return token && token === adminPass;
 }
 
+function normalizePhone(raw) {
+  let digits = String(raw || "").replace(/[^0-9]/g, "");
+  if (digits.startsWith("62")) {
+    digits = "0" + digits.slice(2);
+  }
+  return digits;
+}
+
+async function ensureTables(env) {
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS schools (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE
+    )
+  `).run();
+
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS attendance (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      full_name TEXT NOT NULL,
+      school TEXT NOT NULL,
+      gender TEXT NOT NULL,
+      birth_place TEXT NOT NULL,
+      birth_date TEXT NOT NULL,
+      address TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      has_token INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+
+  try {
+    await env.DB.prepare("ALTER TABLE attendance ADD COLUMN has_token INTEGER DEFAULT 0").run();
+  } catch (e) {}
+}
+
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
 
   try {
-    // Pastikan tabel sudah tersedia secara otomatis
-    await env.DB.prepare(`
-      CREATE TABLE IF NOT EXISTS schools (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name TEXT NOT NULL UNIQUE
-      )
-    `).run();
+    await ensureTables(env);
 
-    await env.DB.prepare(`
-      CREATE TABLE IF NOT EXISTS attendance (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        full_name TEXT NOT NULL,
-        school TEXT NOT NULL,
-        gender TEXT NOT NULL,
-        birth_place TEXT NOT NULL,
-        birth_date TEXT NOT NULL,
-        address TEXT NOT NULL,
-        phone TEXT NOT NULL,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-      )
-    `).run();
-
-    // Publik: ambil daftar sekolah untuk autocomplete/pilihan di form presensi
     if (url.searchParams.get("schools") === "1") {
       const { results } = await env.DB.prepare(
         "SELECT id, name FROM schools ORDER BY name ASC"
@@ -49,7 +64,20 @@ export async function onRequestGet({ request, env }) {
       return jsonResponse({ success: true, schools: results || [] });
     }
 
-    // Admin: ambil rekap data presensi & jumlah sekolah terdaftar
+    if (url.searchParams.get("live") === "1") {
+      const { results } = await env.DB.prepare(`
+        SELECT id, full_name, school, gender, created_at
+        FROM attendance
+        ORDER BY id DESC
+      `).all();
+
+      return jsonResponse({
+        success: true,
+        total_present: (results || []).length,
+        attendees: results || []
+      });
+    }
+
     if (!isAuthorized(request, env)) {
       return jsonResponse({ success: false, message: "Unauthorized" }, 401);
     }
@@ -87,30 +115,29 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   try {
     const body = await request.json();
-
-    // Pastikan tabel tersedia
-    await env.DB.prepare(`
-      CREATE TABLE IF NOT EXISTS schools (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name TEXT NOT NULL UNIQUE
-      )
-    `).run();
-
-    await env.DB.prepare(`
-      CREATE TABLE IF NOT EXISTS attendance (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        full_name TEXT NOT NULL,
-        school TEXT NOT NULL,
-        gender TEXT NOT NULL,
-        birth_place TEXT NOT NULL,
-        birth_date TEXT NOT NULL,
-        address TEXT NOT NULL,
-        phone TEXT NOT NULL,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-      )
-    `).run();
+    await ensureTables(env);
 
     // ==================== AKSI KHUSUS ADMIN ====================
+    if (body.action === "toggle_token_mark") {
+      if (!isAuthorized(request, env)) {
+        return jsonResponse({ success: false, message: "Unauthorized" }, 401);
+      }
+
+      const attendeeId = Number(body.id);
+      const nextState = body.has_token ? 1 : 0;
+
+      await env.DB.prepare("UPDATE attendance SET has_token = ? WHERE id = ?")
+        .bind(nextState, attendeeId)
+        .run();
+
+      return jsonResponse({
+        success: true,
+        message: nextState
+          ? "Peserta ditandai sudah menerima token."
+          : "Tanda pengambilan token dibatalkan."
+      });
+    }
+
     if (body.action === "upload_schools") {
       if (!isAuthorized(request, env)) {
         return jsonResponse({ success: false, message: "Unauthorized" }, 401);
@@ -164,13 +191,13 @@ export async function onRequestPost({ request, env }) {
     }
 
     // ==================== SUBMIT PRESENSI PESERTA ====================
-    const fullName = String(body.full_name || "").trim();
-    const school = String(body.school || "").trim();
+    const fullName = String(body.full_name || "").replace(/\s+/g, " ").trim();
+    const school = String(body.school || "").replace(/\s+/g, " ").trim();
     const gender = String(body.gender || "").trim();
     const birthPlace = String(body.birth_place || "").trim();
     const birthDate = String(body.birth_date || "").trim();
     const address = String(body.address || "").trim();
-    const phone = String(body.phone || "").replace(/[^0-9+]/g, "").trim();
+    const phone = normalizePhone(body.phone);
 
     if (!fullName || !school || !gender || !birthPlace || !birthDate || !address || !phone) {
       return jsonResponse({
@@ -193,23 +220,48 @@ export async function onRequestPost({ request, env }) {
       }, 400);
     }
 
-    // Cegah pengiriman ganda (nama + sekolah + tanggal lahir yang persis sama)
-    const dup = await env.DB.prepare(
-      "SELECT id FROM attendance WHERE LOWER(full_name) = LOWER(?) AND LOWER(school) = LOWER(?) AND birth_date = ?"
+    const dupPhone = await env.DB.prepare(
+      "SELECT full_name, school FROM attendance WHERE phone = ?"
+    )
+      .bind(phone)
+      .first();
+
+    if (dupPhone) {
+      return jsonResponse({
+        success: false,
+        message: `Presensi ditolak: Nomor HP ${phone} sudah terdaftar atas nama ${dupPhone.full_name} (${dupPhone.school}).`
+      }, 409);
+    }
+
+    const dupIdentity = await env.DB.prepare(
+      "SELECT id FROM attendance WHERE LOWER(TRIM(full_name)) = LOWER(?) AND LOWER(TRIM(school)) = LOWER(?) AND birth_date = ?"
     )
       .bind(fullName, school, birthDate)
       .first();
 
-    if (dup) {
+    if (dupIdentity) {
       return jsonResponse({
         success: false,
-        message: `Peserta atas nama ${fullName} dari ${school} sudah tercatat hadir sebelumnya.`
+        message: `Presensi ditolak: Peserta atas nama ${fullName} dari ${school} sudah tercatat hadir sebelumnya.`
+      }, 409);
+    }
+
+    const dupNameSchool = await env.DB.prepare(
+      "SELECT id FROM attendance WHERE LOWER(TRIM(full_name)) = LOWER(?) AND LOWER(TRIM(school)) = LOWER(?)"
+    )
+      .bind(fullName, school)
+      .first();
+
+    if (dupNameSchool) {
+      return jsonResponse({
+        success: false,
+        message: `Presensi ditolak: Nama "${fullName}" dari ${school} sudah tercatat hadir. Hubungi panitia jika ada dua peserta bernama persis sama.`
       }, 409);
     }
 
     await env.DB.prepare(`
-      INSERT INTO attendance (full_name, school, gender, birth_place, birth_date, address, phone, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now', '+7 hours'))
+      INSERT INTO attendance (full_name, school, gender, birth_place, birth_date, address, phone, has_token, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 0, datetime('now', '+7 hours'))
     `)
       .bind(fullName, school, gender, birthPlace, birthDate, address, phone)
       .run();
