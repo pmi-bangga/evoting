@@ -202,36 +202,42 @@
       return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
-    function renderPresensiQrCode() {
-      const presensiUrl = `${window.location.origin}/presensi`;
-      const linkEl = document.getElementById("presensiQrLink");
-      const qrBoxEl = document.getElementById("presensiQrBox");
+    let lastRenderedQrUrl = "";
 
-      if (linkEl) {
-        linkEl.href = presensiUrl;
-        linkEl.textContent = presensiUrl.replace(/^https?:\/\//, "");
-      }
-      if (!qrBoxEl) return;
+ function renderPresensiQrCode(targetPath = "/presensi") {
+   const cleanPath = targetPath === "/" ? "/" : "/presensi";
+   const targetUrl = `${window.location.origin}${cleanPath}`;
+   const linkEl = document.getElementById("presensiQrLink");
+   const qrBoxEl = document.getElementById("presensiQrBox");
 
-      try {
-        if (typeof qrcode === "function") {
-          const qr = qrcode(0, "M");
-          qr.addData(presensiUrl);
-          qr.make();
-          qrBoxEl.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 1, scalable: true });
-          const svgEl = qrBoxEl.querySelector("svg");
-          if (svgEl) {
-            svgEl.setAttribute("class", "w-36 h-36 sm:w-40 sm:h-40 block");
-          }
-          return;
-        }
-      } catch (e) {
-        console.warn("QR local generator fallback:", e);
-      }
+   if (linkEl) {
+     linkEl.href = targetUrl;
+     linkEl.textContent = cleanPath === "/"
+       ? `${window.location.host}/`
+       : targetUrl.replace(/^https?:\/\//, "");
+   }
+   if (!qrBoxEl || lastRenderedQrUrl === targetUrl) return;
+   lastRenderedQrUrl = targetUrl;
 
-      const fallbackSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=4&data=${encodeURIComponent(presensiUrl)}`;
-      qrBoxEl.innerHTML = `<img src="${fallbackSrc}" alt="QR Code Presensi" class="w-36 h-36 sm:w-40 sm:h-40 object-contain block" />`;
-    }
+   try {
+     if (typeof qrcode === "function") {
+       const qr = qrcode(0, "M");
+       qr.addData(targetUrl);
+       qr.make();
+       qrBoxEl.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 1, scalable: true });
+       const svgEl = qrBoxEl.querySelector("svg");
+       if (svgEl) {
+         svgEl.setAttribute("class", "w-36 h-36 sm:w-40 sm:h-40 block");
+       }
+       return;
+     }
+   } catch (e) {
+     console.warn("QR local generator fallback:", e);
+   }
+
+   const fallbackSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=4&data=${encodeURIComponent(targetUrl)}`;
+   qrBoxEl.innerHTML = `<img src="${fallbackSrc}" alt="QR Code" class="w-36 h-36 sm:w-40 sm:h-40 object-contain block" />`;
+ }
 
     function updateDemoTokenDisplay(demoToken) {
       const box = document.getElementById("demoTokenBox");
@@ -248,59 +254,83 @@
     }
 
     function updateStageLabels() {
-      const qrBadge = document.getElementById("qrStageBadge");
-      const qrTitle = document.getElementById("qrStageTitle");
-      const qrDesc = document.getElementById("qrStageDesc");
-      const listTitle = document.getElementById("liveListSectionTitle");
-      const presensiLabelTitle = document.getElementById("presensiLabelTitle");
-      const presensiSubLabel = document.getElementById("presensiSubLabel");
+   const qrSection = document.getElementById("presensiQrSection");
+   const qrBadge = document.getElementById("qrStageBadge");
+   const qrTitle = document.getElementById("qrStageTitle");
+   const qrDesc = document.getElementById("qrStageDesc");
+   const qrBottomLabel = document.getElementById("qrBottomLabel");
+   const qrLink = document.getElementById("presensiQrLink");
+   const listTitle = document.getElementById("liveListSectionTitle");
+   const presensiLabelTitle = document.getElementById("presensiLabelTitle");
+   const presensiSubLabel = document.getElementById("presensiSubLabel");
 
-      if (latestStage === "kehadiran") {
-        qrBadge.className = "inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider mb-2.5";
-        qrBadge.innerHTML = `<span>✅</span><span>Tahap 2 • Kehadiran</span>`;
-        qrTitle.textContent = "Scan Centang Kehadiran";
-        qrDesc.textContent = "Pilih nama dari DPT sebelum ambil token resmi";
-        listTitle.textContent = "Peserta Hadir (Verifikasi Kehadiran Live)";
-        presensiLabelTitle.textContent = "Kehadiran DPT:";
-        presensiSubLabel.textContent = "Tahap 2 • Verifikasi Kehadiran";
-      } else {
-        qrBadge.className = "inline-flex items-center gap-1.5 bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider mb-2.5";
-        qrBadge.innerHTML = `<span>📋</span><span>Tahap 1 • Pendataan DPT</span>`;
-        qrTitle.textContent = "Scan Daftar DPT";
-        qrDesc.textContent = "Daftarkan nama lengkap & sekolah ke DPT";
-        listTitle.textContent = "Daftar Pemilih Tetap (DPT Live)";
-        presensiLabelTitle.textContent = "Terdaftar DPT:";
-        presensiSubLabel.textContent = "Tahap 1 • Pendataan DPT";
-      }
-    }
+   if (latestStage === "voting_ulang") {
+     qrSection.className = "lg:col-span-3 bg-white rounded-2xl border-2 border-rose-300 shadow-sm p-5 flex flex-col items-center justify-between text-center";
+     qrBadge.className = "inline-flex items-center gap-1.5 bg-rose-50 text-pmi-red border border-rose-200 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider mb-2.5";
+     qrBadge.innerHTML = `<span>🔄</span><span>Tahap 3 • E-Voting Ulang</span>`;
+     qrTitle.textContent = "Scan Bilik Suara Ulang";
+     qrDesc.textContent = "Scan langsung ke halaman voting & masukkan kartu token lama Anda";
+     if (qrBottomLabel) qrBottomLabel.textContent = "Scan E-Voting";
+     qrLink.className = "block w-full truncate font-mono text-xs font-extrabold text-pmi-red bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3 py-2 rounded-xl transition";
+     listTitle.textContent = "Peserta Hadir (Pemilih Putaran Ulang)";
+     presensiLabelTitle.textContent = "Pemilih Hadir:";
+     presensiSubLabel.textContent = "Tahap 3 • E-Voting Ulang";
+     renderPresensiQrCode("/");
+   } else if (latestStage === "kehadiran") {
+     qrSection.className = "lg:col-span-3 bg-white rounded-2xl border-2 border-emerald-300 shadow-sm p-5 flex flex-col items-center justify-between text-center";
+     qrBadge.className = "inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider mb-2.5";
+     qrBadge.innerHTML = `<span>✅</span><span>Tahap 2 • Kehadiran</span>`;
+     qrTitle.textContent = "Scan Centang Kehadiran";
+     qrDesc.textContent = "Pilih nama dari DPT sebelum ambil token resmi";
+     if (qrBottomLabel) qrBottomLabel.textContent = "Scan Presensi";
+     qrLink.className = "block w-full truncate font-mono text-xs font-extrabold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-2 rounded-xl transition";
+     listTitle.textContent = "Peserta Hadir (Verifikasi Kehadiran Live)";
+     presensiLabelTitle.textContent = "Kehadiran DPT:";
+     presensiSubLabel.textContent = "Tahap 2 • Verifikasi Kehadiran";
+     renderPresensiQrCode("/presensi");
+   } else {
+     qrSection.className = "lg:col-span-3 bg-white rounded-2xl border-2 border-emerald-300 shadow-sm p-5 flex flex-col items-center justify-between text-center";
+     qrBadge.className = "inline-flex items-center gap-1.5 bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider mb-2.5";
+     qrBadge.innerHTML = `<span>📋</span><span>Tahap 1 • Pendataan DPT</span>`;
+     qrTitle.textContent = "Scan Daftar DPT";
+     qrDesc.textContent = "Daftarkan nama lengkap & sekolah ke DPT";
+     if (qrBottomLabel) qrBottomLabel.textContent = "Scan Presensi";
+     qrLink.className = "block w-full truncate font-mono text-xs font-extrabold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-2 rounded-xl transition";
+     listTitle.textContent = "Daftar Pemilih Tetap (DPT Live)";
+     presensiLabelTitle.textContent = "Terdaftar DPT:";
+     presensiSubLabel.textContent = "Tahap 1 • Pendataan DPT";
+     renderPresensiQrCode("/presensi");
+   }
+ }
 
     function updateHeaderCounters() {
-      updateStageLabels();
-      const activeDenominator = latestStage === "kehadiran" ? latestTotalPresent : latestTotalDpt;
+   updateStageLabels();
+   const isAttendanceBased = latestStage === "kehadiran" || latestStage === "voting_ulang";
+   const activeDenominator = isAttendanceBased ? latestTotalPresent : latestTotalDpt;
 
-      if (latestStage === "kehadiran") {
-        document.getElementById("presensiTotalText").textContent =
-          `${latestTotalPresent} / ${latestTotalDpt} DPT`;
-        document.getElementById("livePresensiBadge").textContent =
-          `${latestTotalPresent} Hadir`;
-      } else {
-        document.getElementById("presensiTotalText").textContent =
-          `${latestTotalDpt} DPT`;
-        document.getElementById("livePresensiBadge").textContent =
-          `${latestTotalDpt} Terdaftar DPT`;
-      }
+   if (isAttendanceBased) {
+     document.getElementById("presensiTotalText").textContent =
+       `${latestTotalPresent} / ${latestTotalDpt} DPT`;
+     document.getElementById("livePresensiBadge").textContent =
+       `${latestTotalPresent} Hadir`;
+   } else {
+     document.getElementById("presensiTotalText").textContent =
+       `${latestTotalDpt} DPT`;
+     document.getElementById("livePresensiBadge").textContent =
+       `${latestTotalDpt} Terdaftar DPT`;
+   }
 
-      document.getElementById("turnoutText").textContent =
-        `${latestTotalVotes} / ${activeDenominator} Peserta`;
+   document.getElementById("turnoutText").textContent =
+     `${latestTotalVotes} / ${activeDenominator} Peserta`;
 
-      const turnoutPct = activeDenominator > 0
-        ? ((latestTotalVotes / activeDenominator) * 100).toFixed(1)
-        : "0.0";
-      document.getElementById("turnoutPct").textContent =
-        latestStage === "kehadiran"
-          ? `(${turnoutPct}% dari peserta hadir)`
-          : `(${turnoutPct}% dari DPT)`;
-    }
+   const turnoutPct = activeDenominator > 0
+     ? ((latestTotalVotes / activeDenominator) * 100).toFixed(1)
+     : "0.0";
+   document.getElementById("turnoutPct").textContent =
+     isAttendanceBased
+       ? `(${turnoutPct}% dari peserta hadir)`
+       : `(${turnoutPct}% dari DPT)`;
+ }
 
     function parseVotingOpen(val) {
       if (typeof val === "boolean") return val;
@@ -775,13 +805,14 @@
         latestTotalPresent = Number(json.total_present ?? 0);
         updateHeaderCounters();
 
-        const listToRender = latestStage === "kehadiran"
+        const isAttendanceBased = latestStage === "kehadiran" || latestStage === "voting_ulang";
+        const listToRender = isAttendanceBased
           ? (json.attendees || [])
           : (json.latest_dpt || json.dpt || []);
 
         const container = document.getElementById("liveAttendeeList");
         if (!listToRender.length) {
-          container.innerHTML = latestStage === "kehadiran"
+          container.innerHTML = isAttendanceBased
             ? `<p class="text-xs text-gray-400 col-span-full text-center py-4">Belum ada peserta yang mencentang kehadiran.</p>`
             : `<p class="text-xs text-gray-400 col-span-full text-center py-4">Belum ada peserta yang mendaftar DPT.</p>`;
           return;
@@ -791,14 +822,23 @@
         container.innerHTML = listToRender
           .map((p, idx) => {
             const numberOrder = totalShown - idx;
-            const statusLabel = latestStage === "kehadiran" ? "✓ Hadir" : "📋 DPT";
-            const badgeClass = latestStage === "kehadiran"
-              ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-              : "text-blue-700 bg-blue-50 border-blue-200";
+            let statusLabel = "📋 DPT";
+            let badgeClass = "text-blue-700 bg-blue-50 border-blue-200";
+            let avatarClass = "bg-blue-100 text-blue-800";
+
+            if (latestStage === "voting_ulang") {
+              statusLabel = "🔄 Pemilih";
+              badgeClass = "text-rose-700 bg-rose-50 border-rose-200";
+              avatarClass = "bg-rose-100 text-rose-800";
+            } else if (latestStage === "kehadiran") {
+              statusLabel = "✓ Hadir";
+              badgeClass = "text-emerald-700 bg-emerald-50 border-emerald-200";
+              avatarClass = "bg-emerald-100 text-emerald-800";
+            }
 
             return `
               <div class="flex items-center gap-2.5 bg-gray-50 hover:bg-emerald-50/40 border border-gray-200/80 rounded-xl px-3 py-2.5 transition">
-                <span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[11px] inline-flex items-center justify-center shrink-0">
+                <span class="w-7 h-7 rounded-full ${avatarClass} font-extrabold text-[11px] inline-flex items-center justify-center shrink-0">
                   ${numberOrder}
                 </span>
                 <div class="min-w-0 flex-1">
