@@ -25,6 +25,26 @@ export async function onRequestPost({ request, env }) {
       EXISTS (SELECT 1 FROM settings WHERE key = 'voting_open' AND value = '1')
       AND EXISTS (SELECT 1 FROM candidates WHERE id = ?)`;
 
+    // Mode Simulasi: Token berawalan DEMO- yang terdaftar bisa dipakai berkali-kali oleh semua orang
+    if (token.startsWith("DEMO-")) {
+      const demoInsert = await env.DB.prepare(`
+        INSERT INTO votes (candidate_id, created_at)
+        SELECT ?, ''
+        WHERE EXISTS (SELECT 1 FROM tokens WHERE token = ?)
+          AND ${valid}
+      `).bind(candidateId, token, candidateId).run();
+
+      if (!demoInsert.meta?.changes) {
+        return fail("Suara simulasi ditolak: token DEMO tidak terdaftar atau kandidat tidak ditemukan.", 403);
+      }
+
+      return Response.json({
+        success: true,
+        message: "Simulasi berhasil! Suara percobaan Anda telah tercatat.",
+      });
+    }
+
+    // Mode Pemilihan Resmi: 1 Token = 1 Suara (terkunci otomatis setelah dipakai)
     const [, update] = await env.DB.batch([
       env.DB.prepare(`
         INSERT INTO votes (candidate_id, created_at)
