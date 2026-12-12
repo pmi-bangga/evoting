@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Live Count & Klasemen - Youth Conference PMR 2026</title>
+  <title>Live Count & Presensi - Youth Conference PMR 2026</title>
   <link rel="icon" type="image/x-icon" href="/img/favicon.ico" />
   <link rel="apple-touch-icon" href="/img/logo-pmi.png" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -67,7 +67,16 @@
       </div>
 
       <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 shrink-0">
-        <!-- Suara Masuk Tetap Update Real-Time -->
+        <!-- Total Presensi Hadir -->
+        <div class="flex-1 sm:flex-initial bg-emerald-50/70 px-3.5 sm:px-4 py-2.5 rounded-xl border border-emerald-200">
+          <div class="flex items-baseline justify-between sm:justify-start gap-1.5">
+            <span class="text-xs font-bold text-emerald-800">Presensi Hadir:</span>
+            <span id="presensiTotalText" class="text-sm sm:text-base font-black text-emerald-950">0 Peserta</span>
+          </div>
+          <p class="text-[11px] font-semibold text-emerald-700 mt-0.5">Terdaftar di meja registrasi</p>
+        </div>
+
+        <!-- Token Terpakai / Total Token -->
         <div class="flex-1 sm:flex-initial bg-gray-50 px-3.5 sm:px-4 py-2.5 rounded-xl border border-gray-200">
           <div class="flex items-baseline justify-between sm:justify-start gap-1.5">
             <span class="text-xs font-bold text-gray-600">Suara Masuk:</span>
@@ -76,11 +85,12 @@
           <p id="turnoutPct" class="text-[11px] font-semibold text-gray-500 mt-0.5">(0.0% partisipasi)</p>
         </div>
 
+        <!-- Tombol Umumkan Juara (Hanya tampil saat sesi ditutup) -->
         <button
           type="button"
           id="celebrateBtn"
           onclick="toggleChampionMode()"
-          class="bg-white hover:bg-amber-50 text-gray-900 border-2 border-amber-400 font-extrabold text-xs sm:text-sm px-4 py-3 rounded-xl shadow-xs transition shrink-0 flex items-center gap-1.5"
+          class="hidden w-full sm:w-auto justify-center bg-white hover:bg-amber-50 text-gray-900 border-2 border-amber-400 font-extrabold text-xs sm:text-sm px-4 py-3 rounded-xl shadow-xs transition shrink-0 items-center gap-1.5"
           title="Klik saat hasil akhir ditetapkan untuk membuka perolehan suara & merayakan pemenang"
         >
           <span>🎉</span>
@@ -89,7 +99,7 @@
       </div>
     </div>
 
-    <!-- Spanduk Perayaan Juara (Hanya tampil setelah klik Umumkan Juara) -->
+    <!-- Spanduk Perayaan Juara -->
     <div id="championBanner" class="hidden mb-8 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 p-5 sm:p-6 rounded-2xl text-center shadow-lg border-2 border-amber-300">
       <p class="text-xs sm:text-sm font-black uppercase tracking-widest text-amber-950">🏆 HASIL AKHIR PEMILIHAN RESMI 🏆</p>
       <h2 id="championBannerTitle" class="text-xl sm:text-3xl font-black text-gray-950 mt-1">
@@ -105,7 +115,7 @@
     </div>
 
     <!-- Peringkat Lanjutan (#4 dst - Hanya tampil saat mode pengumuman) -->
-    <div id="runnerUpSection" class="hidden space-y-3">
+    <div id="runnerUpSection" class="hidden space-y-3 mb-8">
       <div class="flex items-center justify-between px-1">
         <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Peringkat Berikutnya</h3>
         <span class="text-xs text-gray-400">Diurutkan berdasarkan suara terbanyak</span>
@@ -113,18 +123,46 @@
       <div id="runnerUpContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-3.5"></div>
     </div>
 
+    <!-- Daftar Peserta yang Sudah Presensi (Real-Time) -->
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-xs p-4 sm:p-6 mt-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-gray-100">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <h3 class="text-sm sm:text-base font-extrabold text-gray-900">
+            Peserta Hadir (Presensi Live)
+          </h3>
+          <span id="livePresensiBadge" class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold px-2.5 py-0.5 rounded-full">
+            0 Hadir
+          </span>
+        </div>
+        <span class="text-xs text-gray-400">Diperbarui otomatis setiap 3 detik</span>
+      </div>
+
+      <div id="liveAttendeeList" class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-96 overflow-y-auto pr-1">
+        <p class="text-xs text-gray-400 col-span-full text-center py-4">Memuat daftar peserta hadir...</p>
+      </div>
+    </div>
+
     <p id="footerStatusText" class="text-xs text-gray-400 mt-8 text-center font-medium">
-      Suara masuk diperbarui otomatis setiap 3 detik • Perolehan suara dibuka saat pengumuman resmi
+      Presensi & suara masuk diperbarui otomatis setiap 3 detik • Perolehan suara dibuka saat pengumuman resmi
     </p>
   </div>
 
   <script>
     let isChampionMode = false;
+    let isSessionClosed = false;
     let lastTopCandidateName = "";
     let candidatePhotoCache = {};
 
     function escapeHtml(str) {
       return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function parseVotingOpen(val) {
+      if (typeof val === "boolean") return val;
+      if (val === 1 || val === "1" || val === "true") return true;
+      if (val === 0 || val === "0" || val === "false") return false;
+      return null;
     }
 
     function getFallbackAvatar(name, number) {
@@ -144,20 +182,34 @@
       return getFallbackAvatar(c.name, c.number);
     }
 
-    async function loadCandidatePhotos() {
-      try {
-        const res = await fetch("/api/candidates");
-        const json = await res.json();
-        if (json.success && Array.isArray(json.data)) {
-          json.data.forEach((item) => {
-            if (item.photo_url) {
-              candidatePhotoCache[item.id] = item.photo_url;
-              candidatePhotoCache[`num_${item.number}`] = item.photo_url;
-            }
-          });
+    function syncSessionUiState(votingOpen) {
+      isSessionClosed = !votingOpen;
+      const celebrateBtn = document.getElementById("celebrateBtn");
+      const liveBadge = document.getElementById("liveBadge");
+
+      if (votingOpen) {
+        celebrateBtn.classList.add("hidden");
+        celebrateBtn.classList.remove("flex");
+
+        if (isChampionMode) {
+          isChampionMode = false;
+          document.getElementById("championBanner").classList.add("hidden");
+          document.getElementById("celebrateBtnText").textContent = "Umumkan Juara";
         }
-      } catch (e) {
-        console.warn("Gagal memuat cache foto kandidat:", e);
+
+        liveBadge.className = "inline-flex items-center gap-1.5 bg-pmi-soft text-pmi-red border border-pmi-border text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
+        liveBadge.innerHTML = `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-pmi-red animate-ping"></span><span>Live Voting</span>`;
+      } else {
+        celebrateBtn.classList.remove("hidden");
+        celebrateBtn.classList.add("flex");
+
+        if (isChampionMode) {
+          liveBadge.className = "inline-flex items-center gap-1.5 bg-amber-100 text-amber-900 border border-amber-300 text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
+          liveBadge.innerHTML = `<span>🏆</span><span>Hasil Final</span>`;
+        } else {
+          liveBadge.className = "inline-flex items-center gap-1.5 bg-gray-100 text-gray-700 border border-gray-300 text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
+          liveBadge.innerHTML = `<span>🔒</span><span>Sesi Ditutup</span>`;
+        }
       }
     }
 
@@ -186,6 +238,11 @@
     }
 
     function toggleChampionMode() {
+      if (!isSessionClosed) {
+        alert("Tutup sesi voting terlebih dahulu melalui Panel Admin sebelum mengumumkan juara.");
+        return;
+      }
+
       if (!isChampionMode) {
         const ok = confirm("Buka perolehan suara akhir dan umumkan juara sekarang?");
         if (!ok) return;
@@ -194,7 +251,6 @@
       isChampionMode = !isChampionMode;
       const banner = document.getElementById("championBanner");
       const btnText = document.getElementById("celebrateBtnText");
-      const liveBadge = document.getElementById("liveBadge");
       const footerText = document.getElementById("footerStatusText");
 
       if (isChampionMode) {
@@ -204,16 +260,16 @@
             `Selamat Kepada ${lastTopCandidateName}!`;
         }
         btnText.textContent = "Sembunyikan Hasil";
-        liveBadge.innerHTML = `<span>🏆</span><span>Hasil Final</span>`;
         footerText.textContent = "Hasil Resmi Pemilihan • Youth Conference PMR 2026 PMI Kab. Purbalingga";
         launchConfetti();
       } else {
         banner.classList.add("hidden");
         btnText.textContent = "Umumkan Juara";
-        liveBadge.innerHTML = `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-pmi-red animate-ping"></span><span>Live Voting</span>`;
-        footerText.textContent = "Suara masuk diperbarui otomatis setiap 3 detik • Perolehan suara dibuka saat pengumuman resmi";
+        footerText.textContent = "Sesi voting telah ditutup • Klik 'Umumkan Juara' untuk menampilkan perolehan suara akhir";
       }
-      fetchResults();
+
+      syncSessionUiState(false);
+      fetchAllLiveData();
     }
 
     function getGoldCrownSvg(sizeClass) {
@@ -238,7 +294,6 @@
       `;
     }
 
-    // Kartu kandidat saat mode LIVE (Tanpa perolehan suara, diurutkan nomor urut)
     function renderBlindCandidateCard(c) {
       const photoUrl = resolveCandidatePhoto(c);
       const fallbackUrl = getFallbackAvatar(c.name, c.number);
@@ -280,7 +335,6 @@
       `;
     }
 
-    // Kartu Podium saat mode UMUMKAN JUARA
     function renderPodiumCard(c, rank, totalVotes, totalTopCount) {
       const pct = totalVotes > 0 ? ((c.total_votes / totalVotes) * 100).toFixed(1) : "0.0";
       const hasVotes = c.total_votes > 0;
@@ -422,20 +476,79 @@
       `;
     }
 
-    async function fetchResults() {
+    async function fetchLivePresensi() {
       try {
-        if (Object.keys(candidatePhotoCache).length === 0) {
-          await loadCandidatePhotos();
-        }
-
-        const res = await fetch("/api/results");
+        const res = await fetch("/api/presensi?live=1");
         const json = await res.json();
         if (!json.success) return;
+
+        const attendees = json.attendees || [];
+        const totalPresent = Number(json.total_present ?? attendees.length);
+
+        document.getElementById("presensiTotalText").textContent = `${totalPresent} Peserta`;
+        document.getElementById("livePresensiBadge").textContent = `${totalPresent} Hadir`;
+
+        const container = document.getElementById("liveAttendeeList");
+        if (!attendees.length) {
+          container.innerHTML = `<p class="text-xs text-gray-400 col-span-full text-center py-4">Belum ada peserta yang mengisi presensi.</p>`;
+          return;
+        }
+
+        container.innerHTML = attendees
+          .map((p, idx) => {
+            const numberOrder = totalPresent - idx;
+            return `
+              <div class="flex items-center gap-2.5 bg-gray-50 hover:bg-emerald-50/40 border border-gray-200/80 rounded-xl px-3 py-2.5 transition">
+                <span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[11px] inline-flex items-center justify-center shrink-0">
+                  ${numberOrder}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs sm:text-sm font-extrabold text-gray-900 truncate">${escapeHtml(p.full_name)}</p>
+                  <p class="text-[11px] font-medium text-gray-500 truncate">${escapeHtml(p.school)}</p>
+                </div>
+                <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">
+                  ✓ Hadir
+                </span>
+              </div>
+            `;
+          })
+          .join("");
+      } catch (e) {
+        console.warn("Gagal memuat presensi live:", e);
+      }
+    }
+
+    async function fetchResults() {
+      try {
+        const [resResults, resCandidates] = await Promise.all([
+          fetch("/api/results"),
+          fetch("/api/candidates").catch(() => null)
+        ]);
+
+        const json = await resResults.json();
+        if (!json.success) return;
+
+        let candJson = null;
+        if (resCandidates && resCandidates.ok) {
+          candJson = await resCandidates.json().catch(() => null);
+          if (candJson?.success && Array.isArray(candJson.data)) {
+            candJson.data.forEach((item) => {
+              if (item.photo_url) {
+                candidatePhotoCache[item.id] = item.photo_url;
+                candidatePhotoCache[`num_${item.number}`] = item.photo_url;
+              }
+            });
+          }
+        }
+
+        const fromCand = parseVotingOpen(candJson?.voting_open ?? candJson?.is_open);
+        const fromRes = parseVotingOpen(json?.voting_open ?? json?.is_open);
+        const votingOpen = fromCand !== null ? fromCand : (fromRes !== null ? fromRes : true);
+        syncSessionUiState(votingOpen);
 
         const candidates = json.candidates || [];
         const stats = json.stats || {};
 
-        // Update Suara Masuk secara real-time di kedua mode
         const totalVotes = candidates.reduce((sum, c) => sum + Number(c.total_votes || 0), 0);
         const usedTokens = Number(stats.used_tokens ?? stats.used ?? totalVotes);
         const totalTokens = Number(stats.total_tokens ?? stats.total ?? usedTokens);
@@ -458,7 +571,6 @@
           return;
         }
 
-        // MODE LIVE (SEBELUM DIUMUMKAN): Tampilkan semua kandidat berdasarkan nomor urut tanpa perolehan suara
         if (!isChampionMode) {
           runnerUpSection.classList.add("hidden");
           const byNumber = [...candidates].sort((a, b) => Number(a.number) - Number(b.number));
@@ -477,7 +589,6 @@
           return;
         }
 
-        // MODE UMUMKAN JUARA: Urutkan berdasarkan suara terbanyak & tampilkan podium pemenang
         const ranked = [...candidates].sort((a, b) => {
           if (Number(b.total_votes) !== Number(a.total_votes)) {
             return Number(b.total_votes) - Number(a.total_votes);
@@ -554,8 +665,13 @@
       }
     }
 
-    fetchResults();
-    setInterval(fetchResults, 3000);
+    function fetchAllLiveData() {
+      fetchResults();
+      fetchLivePresensi();
+    }
+
+    fetchAllLiveData();
+    setInterval(fetchAllLiveData, 3000);
   </script>
 </body>
 </html>
