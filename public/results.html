@@ -8,6 +8,7 @@
   <link rel="apple-touch-icon" href="/img/logo-pmi.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
@@ -42,7 +43,7 @@
 
   <div id="mainWrapper" class="max-w-6xl mx-auto p-3.5 sm:p-6 lg:p-8 transition-all duration-300">
     <!-- Header Utama (Otomatis hilang saat pengumuman hasil tampil) -->
-    <div id="mainHeader" class="bg-white p-4 sm:p-5 lg:px-6 rounded-2xl border border-gray-200 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
+    <div id="mainHeader" class="bg-white p-4 sm:p-5 lg:px-6 rounded-2xl border border-gray-200 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-5">
       <div class="flex items-center gap-3 sm:gap-4 flex-1">
         <img
           src="/img/logo-pmi.png"
@@ -90,7 +91,41 @@
       </div>
     </div>
 
-    <!-- Spanduk Hasil Akhir (Langsung di puncak layar tanpa tombol) -->
+    <!-- Banner QR Code Alamat Presensi (Tampil saat sesi dibuka, otomatis hilang saat sesi ditutup) -->
+    <div id="presensiQrSection" class="bg-white rounded-2xl border-2 border-emerald-200 shadow-xs p-4 sm:p-5 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6">
+      <div class="flex-1 text-center sm:text-left space-y-1.5">
+        <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold px-3 py-0.5 rounded-full uppercase tracking-wider">
+          <span>📲</span>
+          <span>Registrasi Kehadiran Peserta</span>
+        </span>
+        <h2 class="text-base sm:text-xl font-black text-gray-900 leading-snug">
+          Scan QR Code untuk Mengisi Presensi
+        </h2>
+        <p class="text-xs sm:text-sm text-gray-600 leading-relaxed max-w-2xl">
+          Arahkan kamera HP ke QR Code di samping untuk membuka halaman presensi peserta sebelum mengambil token voting di meja panitia.
+        </p>
+        <div class="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+          <span class="text-xs font-bold text-gray-500">Alamat Presensi:</span>
+          <a
+            id="presensiQrLink"
+            href="/presensi"
+            target="_blank"
+            class="font-mono text-xs sm:text-sm font-extrabold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1 rounded-lg transition"
+          >
+            /presensi
+          </a>
+        </div>
+      </div>
+
+      <div class="shrink-0 flex flex-col items-center bg-white p-3 rounded-2xl border-2 border-gray-900 shadow-xs">
+        <div id="presensiQrBox" class="bg-white flex items-center justify-center"></div>
+        <span class="text-[10px] font-black uppercase tracking-wider text-gray-900 mt-1.5">
+          Scan Presensi
+        </span>
+      </div>
+    </div>
+
+    <!-- Spanduk Hasil Akhir (Langsung di puncak layar tanpa tombol saat sesi ditutup) -->
     <div id="championBanner" class="hidden mb-5 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl text-center shadow-lg border-2 border-amber-300">
       <p id="championBannerKicker" class="text-[11px] sm:text-xs font-black uppercase tracking-widest text-amber-950">
         🏆 HASIL AKHIR PEMILIHAN RESMI 🏆
@@ -152,6 +187,37 @@
       return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
+    function renderPresensiQrCode() {
+      const presensiUrl = `${window.location.origin}/presensi`;
+      const linkEl = document.getElementById("presensiQrLink");
+      const qrBoxEl = document.getElementById("presensiQrBox");
+
+      if (linkEl) {
+        linkEl.href = presensiUrl;
+        linkEl.textContent = presensiUrl.replace(/^https?:\/\//, "");
+      }
+      if (!qrBoxEl) return;
+
+      try {
+        if (typeof qrcode === "function") {
+          const qr = qrcode(0, "M");
+          qr.addData(presensiUrl);
+          qr.make();
+          qrBoxEl.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 1, scalable: true });
+          const svgEl = qrBoxEl.querySelector("svg");
+          if (svgEl) {
+            svgEl.setAttribute("class", "w-32 h-32 sm:w-36 sm:h-36 block");
+          }
+          return;
+        }
+      } catch (e) {
+        console.warn("QR local generator fallback:", e);
+      }
+
+      const fallbackSrc = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=4&data=${encodeURIComponent(presensiUrl)}`;
+      qrBoxEl.innerHTML = `<img src="${fallbackSrc}" alt="QR Code Presensi" class="w-32 h-32 sm:w-36 sm:h-36 object-contain block" />`;
+    }
+
     function updateHeaderCounters() {
       document.getElementById("presensiTotalText").textContent = `${latestTotalPresent} Peserta`;
       document.getElementById("livePresensiBadge").textContent = `${latestTotalPresent} Hadir`;
@@ -194,18 +260,21 @@
       const wrapper = document.getElementById("mainWrapper");
       const topStripe = document.getElementById("topRedStripe");
       const mainHeader = document.getElementById("mainHeader");
+      const presensiQrSection = document.getElementById("presensiQrSection");
       const presensiSection = document.getElementById("livePresensiSection");
       const footerText = document.getElementById("footerStatusText");
 
       if (votingOpen) {
         topStripe.classList.remove("hidden");
         mainHeader.classList.remove("hidden");
+        presensiQrSection.classList.remove("hidden");
         presensiSection.classList.remove("hidden");
         footerText.classList.remove("hidden");
         wrapper.className = "max-w-6xl mx-auto p-3.5 sm:p-6 lg:p-8 transition-all duration-300";
       } else {
         topStripe.classList.add("hidden");
         mainHeader.classList.add("hidden");
+        presensiQrSection.classList.add("hidden");
         presensiSection.classList.add("hidden");
         footerText.classList.add("hidden");
         wrapper.className = "max-w-[1440px] w-full mx-auto px-4 sm:px-8 lg:px-12 py-3 sm:py-5 min-h-screen flex flex-col justify-center transition-all duration-300";
@@ -701,7 +770,7 @@
           return;
         }
 
-        // 1. Jika sesi masih dibuka -> tampilkan header & sembunyikan perolehan suara
+        // 1. Jika sesi masih dibuka -> tampilkan header + QR Code presensi & sembunyikan perolehan suara
         if (votingOpen) {
           syncSessionUiState(true);
           runnerUpSection.classList.add("hidden");
@@ -721,7 +790,7 @@
           return;
         }
 
-        // 2. Sesi sudah ditutup -> otomatis hilangkan header & tampilkan hasil pengumuman
+        // 2. Sesi sudah ditutup -> otomatis hilangkan header & QR Code, lalu tampilkan hasil pengumuman
         const ranked = [...candidates].sort((a, b) => {
           if (Number(b.total_votes) !== Number(a.total_votes)) {
             return Number(b.total_votes) - Number(a.total_votes);
@@ -840,6 +909,7 @@
       fetchLivePresensi();
     }
 
+    renderPresensiQrCode();
     fetchAllLiveData();
     setInterval(fetchAllLiveData, 3000);
   </script>
