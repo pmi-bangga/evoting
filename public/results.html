@@ -102,12 +102,12 @@
       <p id="championBannerSub" class="hidden text-xs sm:text-sm font-extrabold text-amber-950/90 mt-1"></p>
     </div>
 
-    <!-- Baris Utama: QR Code Presensi Sejajar dengan Kartu Kandidat saat Live Voting -->
+    <!-- Baris Utama: QR Code Presensi + Token Simulasi Sejajar dengan Kartu Kandidat saat Live Voting -->
     <div id="liveStageContainer" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch mb-6">
       <!-- Kartu QR Code Alamat Presensi (Sejajar di kiri foto kandidat saat sesi dibuka) -->
       <div id="presensiQrSection" class="lg:col-span-3 bg-white rounded-2xl border-2 border-emerald-300 shadow-xs p-5 flex flex-col items-center justify-between text-center">
         <div class="w-full flex flex-col items-center">
-          <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider mb-3">
+          <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider mb-2.5">
             <span>📲</span>
             <span>Presensi Peserta</span>
           </span>
@@ -119,14 +119,14 @@
           </p>
         </div>
 
-        <div class="my-4 flex flex-col items-center bg-white p-3 rounded-2xl border-2 border-gray-900 shadow-xs">
+        <div class="my-3.5 flex flex-col items-center bg-white p-3 rounded-2xl border-2 border-gray-900 shadow-xs">
           <div id="presensiQrBox" class="bg-white flex items-center justify-center"></div>
           <span class="text-[10px] font-black uppercase tracking-wider text-gray-900 mt-1.5">
             Scan Presensi
           </span>
         </div>
 
-        <div class="w-full pt-3 border-t border-gray-100">
+        <div class="w-full pt-3 border-t border-gray-100 space-y-2.5">
           <a
             id="presensiQrLink"
             href="/presensi"
@@ -135,6 +135,16 @@
           >
             /presensi
           </a>
+
+          <!-- Token Simulasi (Otomatis muncul di bawah QR Code jika ada token DEMO- aktif) -->
+          <div id="demoTokenBox" class="hidden bg-amber-50 border-2 border-amber-300 rounded-xl px-3 py-2.5 text-center shadow-2xs">
+            <span class="block text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
+              🧪 Token Simulasi (Semua Peserta)
+            </span>
+            <span id="demoTokenValue" class="block font-mono text-lg sm:text-xl font-black tracking-widest text-gray-950 mt-0.5 select-all">
+              DEMO-XXXX
+            </span>
+          </div>
         </div>
       </div>
 
@@ -219,6 +229,20 @@
 
       const fallbackSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=4&data=${encodeURIComponent(presensiUrl)}`;
       qrBoxEl.innerHTML = `<img src="${fallbackSrc}" alt="QR Code Presensi" class="w-36 h-36 sm:w-40 sm:h-40 object-contain block" />`;
+    }
+
+    function updateDemoTokenDisplay(demoToken) {
+      const box = document.getElementById("demoTokenBox");
+      const valEl = document.getElementById("demoTokenValue");
+      if (!box || !valEl) return;
+
+      const cleanToken = String(demoToken || "").trim().toUpperCase();
+      if (cleanToken) {
+        valEl.textContent = cleanToken;
+        box.classList.remove("hidden");
+      } else {
+        box.classList.add("hidden");
+      }
     }
 
     function updateHeaderCounters() {
@@ -764,6 +788,8 @@
         const fromCand = parseVotingOpen(candJson?.voting_open ?? candJson?.is_open);
         const votingOpen = fromRes !== null ? fromRes : (fromCand !== null ? fromCand : true);
 
+        updateDemoTokenDisplay(json?.demo_token ?? candJson?.demo_token ?? null);
+
         const candidates = json.candidates || [];
         const stats = json.stats || {};
 
@@ -781,7 +807,7 @@
           return;
         }
 
-        // 1. Jika sesi masih dibuka -> QR Code presensi sejajar dengan kartu kandidat
+        // 1. Jika sesi masih dibuka -> QR Code presensi & token simulasi sejajar dengan kartu kandidat
         if (votingOpen) {
           syncSessionUiState(true);
           runnerUpSection.classList.add("hidden");
