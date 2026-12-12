@@ -11,7 +11,6 @@ export async function onRequestPost({ request, env }) {
       return fail("Token dan pilihan kandidat wajib diisi.", 400);
     }
 
-    // 1. Cek status bilik suara terlebih dahulu agar pesan error spesifik
     const setting = await env.DB.prepare(
       "SELECT value FROM settings WHERE key = 'voting_open'"
     ).first();
@@ -20,17 +19,16 @@ export async function onRequestPost({ request, env }) {
       return fail("Sesi voting belum dibuka atau sudah ditutup.", 403);
     }
 
-    // 2. Tetap validasi di dalam transaksi atomik untuk mencegah race condition
     const valid = `
       EXISTS (SELECT 1 FROM settings WHERE key = 'voting_open' AND value = '1')
       AND EXISTS (SELECT 1 FROM candidates WHERE id = ?)`;
 
-    // Mode Simulasi: Token berawalan DEMO- yang terdaftar bisa dipakai berkali-kali oleh semua orang
-    if (token.startsWith("DEMO-")) {
+    // Mode Simulasi: Token berawalan DEMO yang terdaftar bisa dipakai berkali-kali oleh semua orang
+    if (token.startsWith("DEMO")) {
       const demoInsert = await env.DB.prepare(`
         INSERT INTO votes (candidate_id, created_at)
         SELECT ?, ''
-        WHERE EXISTS (SELECT 1 FROM tokens WHERE token = ?)
+        WHERE EXISTS (SELECT 1 FROM tokens WHERE UPPER(token) = ?)
           AND ${valid}
       `).bind(candidateId, token, candidateId).run();
 
@@ -44,7 +42,7 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    // Mode Pemilihan Resmi: 1 Token = 1 Suara (terkunci otomatis setelah dipakai)
+    // Mode Pemilihan Resmi: 1 Token = 1 Suara
     const [, update] = await env.DB.batch([
       env.DB.prepare(`
         INSERT INTO votes (candidate_id, created_at)
