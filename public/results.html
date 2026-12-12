@@ -85,21 +85,21 @@
           <p id="turnoutPct" class="text-[11px] font-semibold text-gray-500 mt-0.5">(0.0% dari presensi)</p>
         </div>
 
-        <!-- Tombol Umumkan Juara (Hanya tampil saat sesi ditutup) -->
+        <!-- Tombol Konfeti Ulang (Hanya muncul otomatis saat sesi ditutup) -->
         <button
           type="button"
-          id="celebrateBtn"
-          onclick="toggleChampionMode()"
-          class="hidden w-full sm:w-auto justify-center bg-white hover:bg-amber-50 text-gray-900 border-2 border-amber-400 font-extrabold text-xs sm:text-sm px-4 py-3 rounded-xl shadow-xs transition shrink-0 items-center gap-1.5"
-          title="Klik saat hasil akhir ditetapkan untuk membuka perolehan suara & merayakan pemenang"
+          id="confettiReplayBtn"
+          onclick="launchConfetti()"
+          class="hidden w-full sm:w-auto justify-center bg-amber-400 hover:bg-amber-500 text-gray-950 font-extrabold text-xs sm:text-sm px-4 py-3 rounded-xl shadow-xs transition shrink-0 items-center gap-1.5"
+          title="Ulangi animasi perayaan"
         >
-          <span>🎉</span>
-          <span id="celebrateBtnText">Umumkan Juara</span>
+          <span>🎊</span>
+          <span>Rayakan</span>
         </button>
       </div>
     </div>
 
-    <!-- Spanduk Perayaan Juara -->
+    <!-- Spanduk Perayaan Juara (Otomatis tampil saat sesi ditutup) -->
     <div id="championBanner" class="hidden mb-8 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 p-5 sm:p-6 rounded-2xl text-center shadow-lg border-2 border-amber-300">
       <p class="text-xs sm:text-sm font-black uppercase tracking-widest text-amber-950">🏆 HASIL AKHIR PEMILIHAN RESMI 🏆</p>
       <h2 id="championBannerTitle" class="text-xl sm:text-3xl font-black text-gray-950 mt-1">
@@ -107,14 +107,14 @@
       </h2>
     </div>
 
-    <!-- Area Kandidat (Mode Rahasia saat Live / Podium Juara saat Diumumkan) -->
+    <!-- Area Kandidat (Mode Rahasia saat Live / Podium Juara otomatis saat Ditutup) -->
     <div id="podiumSection" class="mb-8 pt-2">
       <div id="podiumContainer" class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <p class="text-gray-500 text-sm col-span-full text-center py-8">Memuat daftar kandidat...</p>
       </div>
     </div>
 
-    <!-- Peringkat Lanjutan (#4 dst - Hanya tampil saat mode pengumuman) -->
+    <!-- Peringkat Lanjutan (#4 dst - Otomatis tampil saat sesi ditutup) -->
     <div id="runnerUpSection" class="hidden space-y-3 mb-8">
       <div class="flex items-center justify-between px-1">
         <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Peringkat Berikutnya</h3>
@@ -144,13 +144,12 @@
     </div>
 
     <p id="footerStatusText" class="text-xs text-gray-400 mt-8 text-center font-medium">
-      Presensi & suara masuk diperbarui otomatis setiap 3 detik • Perolehan suara dibuka saat pengumuman resmi
+      Presensi & suara masuk diperbarui otomatis setiap 3 detik • Perolehan suara otomatis dibuka saat sesi ditutup
     </p>
   </div>
 
   <script>
-    let isChampionMode = false;
-    let isSessionClosed = false;
+    let wasSessionOpen = null;
     let lastTopCandidateName = "";
     let candidatePhotoCache = {};
     let latestTotalPresent = 0;
@@ -198,37 +197,6 @@
       return getFallbackAvatar(c.name, c.number);
     }
 
-    function syncSessionUiState(votingOpen) {
-      isSessionClosed = !votingOpen;
-      const celebrateBtn = document.getElementById("celebrateBtn");
-      const liveBadge = document.getElementById("liveBadge");
-
-      if (votingOpen) {
-        celebrateBtn.classList.add("hidden");
-        celebrateBtn.classList.remove("flex");
-
-        if (isChampionMode) {
-          isChampionMode = false;
-          document.getElementById("championBanner").classList.add("hidden");
-          document.getElementById("celebrateBtnText").textContent = "Umumkan Juara";
-        }
-
-        liveBadge.className = "inline-flex items-center gap-1.5 bg-pmi-soft text-pmi-red border border-pmi-border text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
-        liveBadge.innerHTML = `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-pmi-red animate-ping"></span><span>Live Voting</span>`;
-      } else {
-        celebrateBtn.classList.remove("hidden");
-        celebrateBtn.classList.add("flex");
-
-        if (isChampionMode) {
-          liveBadge.className = "inline-flex items-center gap-1.5 bg-amber-100 text-amber-900 border border-amber-300 text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
-          liveBadge.innerHTML = `<span>🏆</span><span>Hasil Final</span>`;
-        } else {
-          liveBadge.className = "inline-flex items-center gap-1.5 bg-gray-100 text-gray-700 border border-gray-300 text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
-          liveBadge.innerHTML = `<span>🔒</span><span>Sesi Ditutup</span>`;
-        }
-      }
-    }
-
     function launchConfetti() {
       if (typeof confetti !== "function") return;
       confetti({
@@ -253,39 +221,36 @@
       }, 300);
     }
 
-    function toggleChampionMode() {
-      if (!isSessionClosed) {
-        alert("Tutup sesi voting terlebih dahulu melalui Panel Admin sebelum mengumumkan juara.");
-        return;
-      }
-
-      if (!isChampionMode) {
-        const ok = confirm("Buka perolehan suara akhir dan umumkan juara sekarang?");
-        if (!ok) return;
-      }
-
-      isChampionMode = !isChampionMode;
+    function syncSessionUiState(votingOpen) {
       const banner = document.getElementById("championBanner");
-      const btnText = document.getElementById("celebrateBtnText");
+      const replayBtn = document.getElementById("confettiReplayBtn");
+      const liveBadge = document.getElementById("liveBadge");
       const footerText = document.getElementById("footerStatusText");
 
-      if (isChampionMode) {
-        banner.classList.remove("hidden");
-        if (lastTopCandidateName) {
-          document.getElementById("championBannerTitle").textContent =
-            `Selamat Kepada ${lastTopCandidateName}!`;
-        }
-        btnText.textContent = "Sembunyikan Hasil";
-        footerText.textContent = "Hasil Resmi Pemilihan • Youth Conference PMR 2026 PMI Kab. Purbalingga";
-        launchConfetti();
-      } else {
+      if (votingOpen) {
         banner.classList.add("hidden");
-        btnText.textContent = "Umumkan Juara";
-        footerText.textContent = "Sesi voting telah ditutup • Klik 'Umumkan Juara' untuk menampilkan perolehan suara akhir";
+        replayBtn.classList.add("hidden");
+        replayBtn.classList.remove("flex");
+
+        liveBadge.className = "inline-flex items-center gap-1.5 bg-pmi-soft text-pmi-red border border-pmi-border text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
+        liveBadge.innerHTML = `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-pmi-red animate-ping"></span><span>Live Voting</span>`;
+        footerText.textContent = "Presensi & suara masuk diperbarui otomatis setiap 3 detik • Perolehan suara otomatis dibuka saat sesi ditutup";
+      } else {
+        banner.classList.remove("hidden");
+        replayBtn.classList.remove("hidden");
+        replayBtn.classList.add("flex");
+
+        liveBadge.className = "inline-flex items-center gap-1.5 bg-amber-100 text-amber-900 border border-amber-300 text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
+        liveBadge.innerHTML = `<span>🏆</span><span>Hasil Final</span>`;
+        footerText.textContent = "Hasil Resmi Pemilihan • Youth Conference PMR 2026 PMI Kab. Purbalingga";
+
+        // Tembakkan konfeti otomatis saat sesi baru saja ditutup atau baru dibuka dalam kondisi tertutup
+        if (wasSessionOpen === true || wasSessionOpen === null) {
+          launchConfetti();
+        }
       }
 
-      syncSessionUiState(false);
-      fetchAllLiveData();
+      wasSessionOpen = votingOpen;
     }
 
     function getGoldCrownSvg(sizeClass) {
@@ -543,7 +508,7 @@
         if (!json.success) return;
 
         let candJson = null;
-        if (resCandidates && resCandidates.ok) {
+        if (resCandidates) {
           candJson = await resCandidates.json().catch(() => null);
           if (candJson?.success && Array.isArray(candJson.data)) {
             candJson.data.forEach((item) => {
@@ -555,9 +520,9 @@
           }
         }
 
-        const fromCand = parseVotingOpen(candJson?.voting_open ?? candJson?.is_open);
         const fromRes = parseVotingOpen(json?.voting_open ?? json?.is_open);
-        const votingOpen = fromCand !== null ? fromCand : (fromRes !== null ? fromRes : true);
+        const fromCand = parseVotingOpen(candJson?.voting_open ?? candJson?.is_open);
+        const votingOpen = fromRes !== null ? fromRes : (fromCand !== null ? fromCand : true);
         syncSessionUiState(votingOpen);
 
         const candidates = json.candidates || [];
@@ -577,7 +542,8 @@
           return;
         }
 
-        if (!isChampionMode) {
+        // Jika sesi masih dibuka -> sembunyikan perolehan suara
+        if (votingOpen) {
           runnerUpSection.classList.add("hidden");
           const byNumber = [...candidates].sort((a, b) => Number(a.number) - Number(b.number));
 
@@ -595,6 +561,7 @@
           return;
         }
 
+        // Jika sesi sudah ditutup -> otomatis tampilkan hasil akhir & juara
         const ranked = [...candidates].sort((a, b) => {
           if (Number(b.total_votes) !== Number(a.total_votes)) {
             return Number(b.total_votes) - Number(a.total_votes);
