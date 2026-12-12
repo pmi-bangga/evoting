@@ -32,14 +32,17 @@
     .champion-final-glow {
       box-shadow: 0 24px 55px -8px rgba(245, 158, 11, 0.6), 0 0 0 4px rgba(245, 158, 11, 0.85);
     }
+    .draw-card-glow {
+      box-shadow: 0 18px 40px -10px rgba(245, 158, 11, 0.35), 0 0 0 3px rgba(245, 158, 11, 0.65);
+    }
   </style>
 </head>
 <body class="bg-[#F8F9FA] text-gray-900 min-h-screen font-sans antialiased">
-  <div class="bg-pmi-red h-2 w-full"></div>
+  <div id="topRedStripe" class="bg-pmi-red h-2 w-full"></div>
 
-  <div class="max-w-6xl mx-auto p-3.5 sm:p-6 lg:p-8">
-    <!-- Header Utama -->
-    <div class="bg-white p-4 sm:p-5 lg:px-6 rounded-2xl border border-gray-200 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
+  <div id="mainWrapper" class="max-w-6xl mx-auto p-3.5 sm:p-6 lg:p-8 transition-all duration-300">
+    <!-- Header Utama (Otomatis disembunyikan saat hasil akhir tampil agar naik & tanpa scroll) -->
+    <div id="mainHeader" class="bg-white p-4 sm:p-5 lg:px-6 rounded-2xl border border-gray-200 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
       <div class="flex items-center gap-3 sm:gap-4 flex-1">
         <img
           src="/img/logo-pmi.png"
@@ -84,47 +87,83 @@
           </div>
           <p id="turnoutPct" class="text-[11px] font-semibold text-gray-500 mt-0.5">(0.0% dari presensi)</p>
         </div>
-
-        <!-- Tombol Konfeti Ulang (Hanya muncul otomatis saat sesi ditutup) -->
-        <button
-          type="button"
-          id="confettiReplayBtn"
-          onclick="launchConfetti()"
-          class="hidden w-full sm:w-auto justify-center bg-amber-400 hover:bg-amber-500 text-gray-950 font-extrabold text-xs sm:text-sm px-4 py-3 rounded-xl shadow-xs transition shrink-0 items-center gap-1.5"
-          title="Ulangi animasi perayaan"
-        >
-          <span>🎊</span>
-          <span>Rayakan</span>
-        </button>
       </div>
     </div>
 
-    <!-- Spanduk Perayaan Juara (Otomatis tampil saat sesi ditutup) -->
-    <div id="championBanner" class="hidden mb-8 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 p-5 sm:p-6 rounded-2xl text-center shadow-lg border-2 border-amber-300">
-      <p class="text-xs sm:text-sm font-black uppercase tracking-widest text-amber-950">🏆 HASIL AKHIR PEMILIHAN RESMI 🏆</p>
-      <h2 id="championBannerTitle" class="text-xl sm:text-3xl font-black text-gray-950 mt-1">
-        Selamat Kepada Peraih Suara Terbanyak!
-      </h2>
+    <!-- Spanduk Hasil Akhir (Langsung di puncak layar saat mode fullscreen hasil) -->
+    <div id="championBanner" class="hidden mb-5 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl shadow-lg border-2 border-amber-300 relative">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <!-- Info Partisipasi Ringkas -->
+        <div class="flex items-center justify-center lg:justify-start gap-2 order-2 lg:order-1">
+          <span id="compactStatsPill" class="inline-flex items-center gap-1.5 bg-white/85 backdrop-blur-xs text-gray-900 border border-amber-600/30 text-[11px] sm:text-xs font-extrabold px-3 py-1 rounded-full">
+            Suara Masuk: 0 / 0 (0.0%)
+          </span>
+        </div>
+
+        <!-- Judul Pengumuman Utama -->
+        <div class="text-center flex-1 order-1 lg:order-2">
+          <p id="championBannerKicker" class="text-[11px] sm:text-xs font-black uppercase tracking-widest text-amber-950">
+            🏆 HASIL AKHIR PEMILIHAN RESMI 🏆
+          </p>
+          <h2 id="championBannerTitle" class="text-lg sm:text-2xl lg:text-3xl font-black text-gray-950 mt-0.5 leading-tight">
+            Selamat Kepada Peraih Suara Terbanyak!
+          </h2>
+          <p id="championBannerSub" class="hidden text-xs sm:text-sm font-extrabold text-amber-950/90 mt-1"></p>
+        </div>
+
+        <!-- Tombol Aksi Layar Penuh & Konfeti -->
+        <div class="flex items-center justify-center lg:justify-end gap-1.5 order-3 shrink-0">
+          <button
+            type="button"
+            id="confettiReplayBtn"
+            onclick="launchConfetti()"
+            class="hidden bg-gray-950 hover:bg-gray-800 text-amber-300 font-extrabold text-xs px-3 py-1.5 rounded-xl shadow-xs transition items-center gap-1"
+            title="Ulangi animasi konfeti"
+          >
+            <span>🎊</span>
+            <span>Rayakan</span>
+          </button>
+          <button
+            type="button"
+            id="fullscreenBtn"
+            onclick="toggleBrowserFullscreen()"
+            class="bg-white/90 hover:bg-white text-gray-900 border border-amber-600/30 font-extrabold text-xs px-3 py-1.5 rounded-xl shadow-xs transition inline-flex items-center gap-1"
+            title="Masuk / Keluar Mode Layar Penuh Browser"
+          >
+            <span>⛶</span>
+            <span id="fullscreenBtnText">Fullscreen</span>
+          </button>
+          <button
+            type="button"
+            id="toggleHeaderBtn"
+            onclick="togglePresentationHeader()"
+            class="bg-white/75 hover:bg-white text-gray-800 border border-amber-600/20 font-bold text-xs px-2.5 py-1.5 rounded-xl transition inline-flex items-center gap-1"
+            title="Tampilkan atau sembunyikan header judul & presensi"
+          >
+            <span id="toggleHeaderBtnText">☰ Header</span>
+          </button>
+        </div>
+      </div>
     </div>
 
-    <!-- Area Kandidat (Mode Rahasia saat Live / Podium Juara otomatis saat Ditutup) -->
-    <div id="podiumSection" class="mb-8 pt-2">
+    <!-- Area Kandidat (Mode Rahasia saat Live / Podium Juara / Kartu Seri Draw saat Ditutup) -->
+    <div id="podiumSection" class="mb-6">
       <div id="podiumContainer" class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <p class="text-gray-500 text-sm col-span-full text-center py-8">Memuat daftar kandidat...</p>
       </div>
     </div>
 
-    <!-- Peringkat Lanjutan (#4 dst - Otomatis tampil saat sesi ditutup) -->
-    <div id="runnerUpSection" class="hidden space-y-3 mb-8">
+    <!-- Peringkat Lanjutan (Otomatis tampil saat sesi ditutup jika ada kandidat di luar podium/draw) -->
+    <div id="runnerUpSection" class="hidden space-y-2.5 mb-6">
       <div class="flex items-center justify-between px-1">
         <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Peringkat Berikutnya</h3>
         <span class="text-xs text-gray-400">Diurutkan berdasarkan suara terbanyak</span>
       </div>
-      <div id="runnerUpContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-3.5"></div>
+      <div id="runnerUpContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
     </div>
 
-    <!-- Daftar Peserta yang Sudah Presensi (Real-Time) -->
-    <div class="bg-white rounded-2xl border border-gray-200 shadow-xs p-4 sm:p-6 mt-6">
+    <!-- Daftar Peserta yang Sudah Presensi (Real-Time - Otomatis disembunyikan saat hasil tampil) -->
+    <div id="livePresensiSection" class="bg-white rounded-2xl border border-gray-200 shadow-xs p-4 sm:p-6 mt-6">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-gray-100">
         <div class="flex items-center gap-2.5">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -143,14 +182,14 @@
       </div>
     </div>
 
-    <p id="footerStatusText" class="text-xs text-gray-400 mt-8 text-center font-medium">
+    <p id="footerStatusText" class="text-xs text-gray-400 mt-6 text-center font-medium">
       Presensi & suara masuk diperbarui otomatis setiap 3 detik • Perolehan suara otomatis dibuka saat sesi ditutup
     </p>
   </div>
 
   <script>
     let wasSessionOpen = null;
-    let lastTopCandidateName = "";
+    let forceShowHeaderOnResults = false;
     let candidatePhotoCache = {};
     let latestTotalPresent = 0;
     let latestTotalVotes = 0;
@@ -171,6 +210,11 @@
         : "0.0";
       document.getElementById("turnoutPct").textContent =
         `(${turnoutPct}% dari presensi)`;
+
+      const compactPill = document.getElementById("compactStatsPill");
+      if (compactPill) {
+        compactPill.textContent = `Presensi: ${latestTotalPresent} • Suara Masuk: ${latestTotalVotes} (${turnoutPct}%)`;
+      }
     }
 
     function parseVotingOpen(val) {
@@ -197,6 +241,63 @@
       return getFallbackAvatar(c.name, c.number);
     }
 
+    function toggleBrowserFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    document.addEventListener("fullscreenchange", () => {
+      const label = document.getElementById("fullscreenBtnText");
+      if (label) {
+        label.textContent = document.fullscreenElement ? "Keluar Fullscreen" : "Fullscreen";
+      }
+    });
+
+    function togglePresentationHeader() {
+      forceShowHeaderOnResults = !forceShowHeaderOnResults;
+      applyResultsPresentationLayout(false);
+    }
+
+    function applyResultsPresentationLayout(votingOpen) {
+      const wrapper = document.getElementById("mainWrapper");
+      const topStripe = document.getElementById("topRedStripe");
+      const mainHeader = document.getElementById("mainHeader");
+      const presensiSection = document.getElementById("livePresensiSection");
+      const footerText = document.getElementById("footerStatusText");
+      const toggleHeaderBtnText = document.getElementById("toggleHeaderBtnText");
+
+      if (votingOpen) {
+        forceShowHeaderOnResults = false;
+        topStripe.classList.remove("hidden");
+        mainHeader.classList.remove("hidden");
+        presensiSection.classList.remove("hidden");
+        footerText.classList.remove("hidden");
+        wrapper.className = "max-w-6xl mx-auto p-3.5 sm:p-6 lg:p-8 transition-all duration-300";
+        return;
+      }
+
+      // Saat hasil tampil: default sembunyikan judul header & presensi agar naik, luas, dan tanpa scroll
+      const hideChrome = !forceShowHeaderOnResults;
+      if (hideChrome) {
+        topStripe.classList.add("hidden");
+        mainHeader.classList.add("hidden");
+        presensiSection.classList.add("hidden");
+        footerText.classList.add("hidden");
+        wrapper.className = "max-w-[1440px] w-full mx-auto px-4 sm:px-8 lg:px-12 py-3 sm:py-5 min-h-screen flex flex-col justify-center transition-all duration-300";
+        if (toggleHeaderBtnText) toggleHeaderBtnText.textContent = "☰ Header";
+      } else {
+        topStripe.classList.remove("hidden");
+        mainHeader.classList.remove("hidden");
+        presensiSection.classList.remove("hidden");
+        footerText.classList.remove("hidden");
+        wrapper.className = "max-w-[1440px] w-full mx-auto px-4 sm:px-8 lg:px-12 py-4 sm:py-6 transition-all duration-300";
+        if (toggleHeaderBtnText) toggleHeaderBtnText.textContent = "✕ Sembunyikan Header";
+      }
+    }
+
     function launchConfetti() {
       if (typeof confetti !== "function") return;
       confetti({
@@ -221,32 +322,50 @@
       }, 300);
     }
 
-    function syncSessionUiState(votingOpen) {
+    function syncSessionUiState(votingOpen, outcomeMode = "winner") {
       const banner = document.getElementById("championBanner");
       const replayBtn = document.getElementById("confettiReplayBtn");
       const liveBadge = document.getElementById("liveBadge");
       const footerText = document.getElementById("footerStatusText");
 
+      applyResultsPresentationLayout(votingOpen);
+
       if (votingOpen) {
         banner.classList.add("hidden");
         replayBtn.classList.add("hidden");
-        replayBtn.classList.remove("flex");
+        replayBtn.classList.remove("inline-flex");
 
         liveBadge.className = "inline-flex items-center gap-1.5 bg-pmi-soft text-pmi-red border border-pmi-border text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
         liveBadge.innerHTML = `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-pmi-red animate-ping"></span><span>Live Voting</span>`;
         footerText.textContent = "Presensi & suara masuk diperbarui otomatis setiap 3 detik • Perolehan suara otomatis dibuka saat sesi ditutup";
       } else {
         banner.classList.remove("hidden");
-        replayBtn.classList.remove("hidden");
-        replayBtn.classList.add("flex");
 
-        liveBadge.className = "inline-flex items-center gap-1.5 bg-amber-100 text-amber-900 border border-amber-300 text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
-        liveBadge.innerHTML = `<span>🏆</span><span>Hasil Final</span>`;
-        footerText.textContent = "Hasil Resmi Pemilihan • Youth Conference PMR 2026 PMI Kab. Purbalingga";
+        if (outcomeMode === "draw") {
+          replayBtn.classList.add("hidden");
+          replayBtn.classList.remove("inline-flex");
 
-        // Tembakkan konfeti otomatis saat sesi baru saja ditutup atau baru dibuka dalam kondisi tertutup
-        if (wasSessionOpen === true || wasSessionOpen === null) {
-          launchConfetti();
+          liveBadge.className = "inline-flex items-center gap-1.5 bg-orange-100 text-orange-900 border border-orange-300 text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
+          liveBadge.innerHTML = `<span>⚖️</span><span>Hasil Seri (Draw)</span>`;
+          footerText.textContent = "Hasil Akhir Seri (Suara Imbang) • Youth Conference PMR 2026 PMI Kab. Purbalingga";
+        } else if (outcomeMode === "zero") {
+          replayBtn.classList.add("hidden");
+          replayBtn.classList.remove("inline-flex");
+
+          liveBadge.className = "inline-flex items-center gap-1.5 bg-gray-100 text-gray-700 border border-gray-300 text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
+          liveBadge.innerHTML = `<span>🔒</span><span>Sesi Ditutup</span>`;
+          footerText.textContent = "Sesi Voting Ditutup • Belum Ada Suara Masuk";
+        } else {
+          replayBtn.classList.remove("hidden");
+          replayBtn.classList.add("inline-flex");
+
+          liveBadge.className = "inline-flex items-center gap-1.5 bg-amber-100 text-amber-900 border border-amber-300 text-[10px] sm:text-[11px] font-extrabold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0";
+          liveBadge.innerHTML = `<span>🏆</span><span>Hasil Final</span>`;
+          footerText.textContent = "Hasil Resmi Pemilihan • Youth Conference PMR 2026 PMI Kab. Purbalingga";
+
+          if (wasSessionOpen === true || wasSessionOpen === null) {
+            launchConfetti();
+          }
         }
       }
 
@@ -316,7 +435,102 @@
       `;
     }
 
-    function renderPodiumCard(c, rank, totalVotes, totalTopCount) {
+    function renderDrawCandidateCard(c, totalVotes) {
+      const pct = totalVotes > 0 ? ((Number(c.total_votes) / totalVotes) * 100).toFixed(1) : "0.0";
+      const photoUrl = resolveCandidatePhoto(c);
+      const fallbackUrl = getFallbackAvatar(c.name, c.number);
+
+      return `
+        <div class="draw-card-glow bg-gradient-to-b from-amber-50/90 via-orange-50/40 to-white rounded-3xl border-2 border-amber-400 p-5 sm:p-6 flex flex-col justify-between text-center transition-all duration-300 relative">
+          <div class="flex flex-col items-center">
+            <div class="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-black px-4 py-1.5 rounded-full uppercase tracking-wider shadow-xs mb-3.5">
+              <span>⚖️</span>
+              <span>SERI / DRAW • SUARA TERTINGGI</span>
+            </div>
+
+            <div class="relative inline-block">
+              <img
+                src="${escapeHtml(photoUrl)}"
+                onerror="this.onerror=null;this.src='${escapeHtml(fallbackUrl)}'"
+                alt="${escapeHtml(c.name)}"
+                class="w-28 h-28 sm:w-36 sm:h-36 ring-[5px] ring-amber-400 shadow-md rounded-full object-cover mx-auto bg-white"
+              />
+              <span class="absolute -bottom-1 right-0 bg-gray-900 text-white text-xs sm:text-sm font-black px-3 py-1 rounded-full border-2 border-white shadow-xs">
+                No. ${c.number}
+              </span>
+            </div>
+
+            <h2 class="text-xl sm:text-2xl font-black uppercase text-gray-900 mt-3.5 leading-tight">
+              ${escapeHtml(c.name)}
+            </h2>
+            <p class="text-xs sm:text-sm font-bold text-gray-600 mt-1">
+              ${escapeHtml(c.school)}
+            </p>
+          </div>
+
+          <div class="mt-4 pt-3.5 border-t border-amber-200/80">
+            <div class="flex items-baseline justify-center gap-2 mb-2.5">
+              <span class="text-3xl sm:text-4xl font-black text-gray-900">${c.total_votes}</span>
+              <span class="text-xs sm:text-sm font-bold text-gray-600">suara</span>
+              <span class="text-sm sm:text-base font-black text-orange-600">(${pct}%)</span>
+            </div>
+            <div class="w-full bg-amber-100/80 rounded-full h-3.5 overflow-hidden border border-amber-200 p-0.5">
+              <div
+                class="bg-gradient-to-r from-amber-500 to-orange-500 h-full rounded-full transition-all duration-700"
+                style="width: ${pct}%"
+              ></div>
+            </div>
+            <p class="text-[11px] font-extrabold text-amber-900 bg-amber-100/80 border border-amber-200 rounded-lg py-1.5 px-3 mt-3">
+              Menunggu Keputusan Panitia / Pemilihan Ulang
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderZeroVoteCard(c) {
+      const photoUrl = resolveCandidatePhoto(c);
+      const fallbackUrl = getFallbackAvatar(c.name, c.number);
+
+      return `
+        <div class="bg-white rounded-2xl border-2 border-gray-200 p-5 sm:p-6 shadow-xs flex flex-col justify-between text-center">
+          <div class="flex flex-col items-center">
+            <span class="inline-flex items-center gap-1.5 bg-gray-100 text-gray-700 border border-gray-200 text-xs font-extrabold px-3.5 py-1 rounded-full uppercase tracking-wider mb-3.5">
+              Kandidat No. Urut ${c.number}
+            </span>
+
+            <div class="relative inline-block">
+              <img
+                src="${escapeHtml(photoUrl)}"
+                onerror="this.onerror=null;this.src='${escapeHtml(fallbackUrl)}'"
+                alt="${escapeHtml(c.name)}"
+                class="w-28 h-28 sm:w-32 sm:h-32 rounded-full object-cover mx-auto bg-white ring-4 ring-gray-100"
+              />
+              <span class="absolute -bottom-1 -right-1 bg-gray-900 text-white text-xs font-black px-2.5 py-0.5 rounded-full border-2 border-white">
+                #${c.number}
+              </span>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-black uppercase text-gray-900 mt-3.5 leading-snug">
+              ${escapeHtml(c.name)}
+            </h2>
+            <p class="text-xs sm:text-sm font-semibold text-gray-500 mt-1">
+              ${escapeHtml(c.school)}
+            </p>
+          </div>
+
+          <div class="mt-4 pt-3.5 border-t border-gray-100">
+            <div class="flex items-baseline justify-center gap-1.5 mb-2">
+              <span class="text-2xl font-black text-gray-900">0</span>
+              <span class="text-xs font-bold text-gray-500">suara (0.0%)</span>
+            </div>
+            <div class="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPodiumCard(c, rank, totalVotes, totalTopCount, isSubTied = false) {
       const pct = totalVotes > 0 ? ((c.total_votes / totalVotes) * 100).toFixed(1) : "0.0";
       const hasVotes = c.total_votes > 0;
       const photoUrl = resolveCandidatePhoto(c);
@@ -342,13 +556,13 @@
           : "border-gray-200 bg-white";
 
         const crownSvg = hasVotes
-          ? `<div class="-mb-2.5 relative z-10">${getGoldCrownSvg("w-14 h-11 sm:w-16 sm:h-12")}</div>`
+          ? `<div class="-mb-2 relative z-10">${getGoldCrownSvg("w-12 h-9 sm:w-14 sm:h-11")}</div>`
           : "";
 
         return `
-          <div class="${colSpanClass} ${cardGlow} rounded-3xl border-2 p-6 sm:p-8 flex flex-col justify-between text-center transition-all duration-300 relative">
+          <div class="${colSpanClass} ${cardGlow} rounded-3xl border-2 p-5 sm:p-7 flex flex-col justify-between text-center transition-all duration-300 relative">
             <div class="flex flex-col items-center">
-              <div class="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-gray-950 text-xs sm:text-sm font-black px-4 py-1.5 rounded-full uppercase tracking-wider shadow-xs mb-3">
+              <div class="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-gray-950 text-xs sm:text-sm font-black px-4 py-1 rounded-full uppercase tracking-wider shadow-xs mb-2.5">
                 <span>👑</span>
                 <span>JUARA 1 • TERPILIH</span>
               </div>
@@ -360,14 +574,14 @@
                   src="${escapeHtml(photoUrl)}"
                   onerror="this.onerror=null;this.src='${escapeHtml(fallbackUrl)}'"
                   alt="${escapeHtml(c.name)}"
-                  class="w-32 h-32 sm:w-40 sm:h-40 ring-[5px] ring-amber-400 shadow-lg rounded-full object-cover mx-auto bg-white"
+                  class="w-28 h-28 sm:w-36 sm:h-36 ring-[5px] ring-amber-400 shadow-lg rounded-full object-cover mx-auto bg-white"
                 />
-                <span class="absolute -bottom-1 right-0 bg-gray-900 text-white text-xs sm:text-sm font-black px-3 py-1 rounded-full border-2 border-white shadow-xs">
+                <span class="absolute -bottom-1 right-0 bg-gray-900 text-white text-xs sm:text-sm font-black px-3 py-0.5 rounded-full border-2 border-white shadow-xs">
                   No. ${c.number}
                 </span>
               </div>
 
-              <h2 class="text-2xl sm:text-3xl font-black uppercase text-gray-900 mt-4 leading-tight tracking-tight">
+              <h2 class="text-xl sm:text-3xl font-black uppercase text-gray-900 mt-3.5 leading-tight tracking-tight">
                 ${escapeHtml(c.name)}
               </h2>
               <p class="text-xs sm:text-sm font-bold text-gray-600 mt-1">
@@ -375,13 +589,13 @@
               </p>
             </div>
 
-            <div class="mt-5 pt-4 border-t border-amber-200/70">
-              <div class="flex items-baseline justify-center gap-2 mb-3">
-                <span class="text-4xl sm:text-5xl font-black text-gray-900">${c.total_votes}</span>
+            <div class="mt-4 pt-3.5 border-t border-amber-200/70">
+              <div class="flex items-baseline justify-center gap-2 mb-2.5">
+                <span class="text-3xl sm:text-5xl font-black text-gray-900">${c.total_votes}</span>
                 <span class="text-xs sm:text-sm font-bold text-gray-600">suara</span>
                 <span class="text-base sm:text-lg font-black text-amber-600">(${pct}%)</span>
               </div>
-              <div class="w-full bg-amber-100/70 rounded-full h-4 overflow-hidden border border-amber-200 p-0.5">
+              <div class="w-full bg-amber-100/70 rounded-full h-3.5 overflow-hidden border border-amber-200 p-0.5">
                 <div
                   class="bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 h-full rounded-full transition-all duration-700"
                   style="width: ${pct}%"
@@ -392,12 +606,13 @@
         `;
       }
 
+      const tieSuffix = isSubTied ? " (SERI)" : "";
       const subConfig = rank === 2
         ? {
             badgeBg: "bg-slate-200 text-slate-800",
             cardBorder: "border-slate-300 bg-gradient-to-b from-slate-50/80 via-white to-white",
-            medal: "🥈",
-            label: "PERINGKAT #2",
+            medal: isSubTied ? "⚖️" : "🥈",
+            label: `PERINGKAT #2${tieSuffix}`,
             avatarSize: "w-20 h-20 sm:w-24 sm:h-24 ring-4 ring-slate-300",
             barColor: "bg-slate-500",
             pctTextColor: "text-slate-700"
@@ -405,17 +620,17 @@
         : {
             badgeBg: "bg-orange-100 text-orange-900 border border-orange-200",
             cardBorder: "border-orange-200 bg-gradient-to-b from-orange-50/60 via-white to-white",
-            medal: "🥉",
-            label: "PERINGKAT #3",
+            medal: isSubTied ? "⚖️" : "🥉",
+            label: `PERINGKAT #3${tieSuffix}`,
             avatarSize: "w-20 h-20 sm:w-24 sm:h-24 ring-4 ring-orange-200",
             barColor: "bg-orange-500",
             pctTextColor: "text-orange-700"
           };
 
       return `
-        <div class="${colSpanClass} ${subConfig.cardBorder} rounded-2xl border-2 p-5 shadow-xs flex flex-col justify-between text-center transition-all duration-300">
+        <div class="${colSpanClass} ${subConfig.cardBorder} rounded-2xl border-2 p-4 sm:p-5 shadow-xs flex flex-col justify-between text-center transition-all duration-300">
           <div class="flex flex-col items-center">
-            <div class="inline-flex items-center gap-1.5 ${subConfig.badgeBg} text-[11px] font-black px-3 py-1 rounded-full uppercase tracking-wider mb-3.5">
+            <div class="inline-flex items-center gap-1.5 ${subConfig.badgeBg} text-[11px] font-black px-3 py-1 rounded-full uppercase tracking-wider mb-3">
               <span>${subConfig.medal}</span>
               <span>${subConfig.label}</span>
             </div>
@@ -432,7 +647,7 @@
               </span>
             </div>
 
-            <h2 class="text-base sm:text-lg font-black uppercase text-gray-900 mt-3.5 leading-snug">
+            <h2 class="text-base sm:text-lg font-black uppercase text-gray-900 mt-3 leading-snug">
               ${escapeHtml(c.name)}
             </h2>
             <p class="text-xs font-semibold text-gray-500 mt-0.5">
@@ -440,7 +655,7 @@
             </p>
           </div>
 
-          <div class="mt-4 pt-3.5 border-t border-gray-100">
+          <div class="mt-3.5 pt-3 border-t border-gray-100">
             <div class="flex items-baseline justify-center gap-1.5 mb-2">
               <span class="text-2xl sm:text-3xl font-black text-gray-900">${c.total_votes}</span>
               <span class="text-xs font-bold text-gray-600">suara</span>
@@ -455,6 +670,66 @@
           </div>
         </div>
       `;
+    }
+
+    function renderRunnerUpList(list, startRank, totalVotes) {
+      const runnerUpSection = document.getElementById("runnerUpSection");
+      const runnerUpContainer = document.getElementById("runnerUpContainer");
+
+      if (!list || list.length === 0) {
+        runnerUpSection.classList.add("hidden");
+        return;
+      }
+
+      runnerUpSection.classList.remove("hidden");
+      let currentRank = startRank;
+
+      runnerUpContainer.innerHTML = list
+        .map((c, idx) => {
+          if (idx > 0 && Number(c.total_votes) < Number(list[idx - 1].total_votes)) {
+            currentRank = startRank + idx;
+          }
+          const isTied =
+            (idx > 0 && Number(c.total_votes) === Number(list[idx - 1].total_votes)) ||
+            (idx < list.length - 1 && Number(c.total_votes) === Number(list[idx + 1].total_votes));
+
+          const pct = totalVotes > 0 ? ((Number(c.total_votes) / totalVotes) * 100).toFixed(1) : "0.0";
+          const photoUrl = resolveCandidatePhoto(c);
+          const fallbackUrl = getFallbackAvatar(c.name, c.number);
+
+          return `
+            <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-xs">
+              <div class="flex items-center justify-between gap-3 mb-2">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="px-2 h-7 rounded-full bg-gray-100 text-gray-700 font-extrabold text-xs inline-flex items-center justify-center shrink-0">
+                    #${currentRank}${isTied ? " SERI" : ""}
+                  </span>
+                  <img
+                    src="${escapeHtml(photoUrl)}"
+                    onerror="this.onerror=null;this.src='${escapeHtml(fallbackUrl)}'"
+                    alt="${escapeHtml(c.name)}"
+                    class="w-10 h-10 rounded-full object-cover border border-gray-200 shrink-0"
+                  />
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[10px] font-extrabold text-pmi-red bg-pmi-soft px-2 py-0.5 rounded-full">No. ${c.number}</span>
+                      <h4 class="font-extrabold text-sm text-gray-900 truncate">${escapeHtml(c.name)}</h4>
+                    </div>
+                    <p class="text-xs text-gray-500 truncate">${escapeHtml(c.school)}</p>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="text-lg font-extrabold text-gray-900">${c.total_votes}</span>
+                  <span class="text-xs font-bold text-pmi-red ml-0.5">(${pct}%)</span>
+                </div>
+              </div>
+              <div class="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
+                <div class="bg-pmi-red h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
     }
 
     async function fetchLivePresensi() {
@@ -523,7 +798,6 @@
         const fromRes = parseVotingOpen(json?.voting_open ?? json?.is_open);
         const fromCand = parseVotingOpen(candJson?.voting_open ?? candJson?.is_open);
         const votingOpen = fromRes !== null ? fromRes : (fromCand !== null ? fromCand : true);
-        syncSessionUiState(votingOpen);
 
         const candidates = json.candidates || [];
         const stats = json.stats || {};
@@ -534,16 +808,17 @@
 
         const podiumContainer = document.getElementById("podiumContainer");
         const runnerUpSection = document.getElementById("runnerUpSection");
-        const runnerUpContainer = document.getElementById("runnerUpContainer");
 
         if (candidates.length === 0) {
+          syncSessionUiState(votingOpen, "zero");
           podiumContainer.innerHTML = `<p class="text-gray-500 text-sm col-span-full bg-white p-6 rounded-2xl border text-center">Belum ada kandidat terdaftar.</p>`;
           runnerUpSection.classList.add("hidden");
           return;
         }
 
-        // Jika sesi masih dibuka -> sembunyikan perolehan suara
+        // 1. Jika sesi masih dibuka -> sembunyikan perolehan suara
         if (votingOpen) {
+          syncSessionUiState(true);
           runnerUpSection.classList.add("hidden");
           const byNumber = [...candidates].sort((a, b) => Number(a.number) - Number(b.number));
 
@@ -561,7 +836,7 @@
           return;
         }
 
-        // Jika sesi sudah ditutup -> otomatis tampilkan hasil akhir & juara
+        // 2. Sesi sudah ditutup -> urutkan perolehan suara
         const ranked = [...candidates].sort((a, b) => {
           if (Number(b.total_votes) !== Number(a.total_votes)) {
             return Number(b.total_votes) - Number(a.total_votes);
@@ -569,70 +844,104 @@
           return Number(a.number) - Number(b.number);
         });
 
-        lastTopCandidateName = ranked[0]?.name || "";
-        if (lastTopCandidateName) {
-          document.getElementById("championBannerTitle").textContent =
-            `Selamat Kepada ${lastTopCandidateName}!`;
+        const maxVotes = Number(ranked[0]?.total_votes || 0);
+        const banner = document.getElementById("championBanner");
+        const bannerKicker = document.getElementById("championBannerKicker");
+        const bannerTitle = document.getElementById("championBannerTitle");
+        const bannerSub = document.getElementById("championBannerSub");
+
+        // Kondisi 2A: Belum ada suara sama sekali (0 suara)
+        if (totalVotes === 0 || maxVotes === 0) {
+          syncSessionUiState(false, "zero");
+          banner.className = "mb-5 bg-gray-100 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl shadow-xs border-2 border-gray-300 relative";
+          bannerKicker.className = "text-[11px] sm:text-xs font-black uppercase tracking-widest text-gray-600";
+          bannerKicker.textContent = "🔒 SESI VOTING DITUTUP • YOUTH CONFERENCE PMR 2026";
+          bannerTitle.className = "text-lg sm:text-2xl font-black text-gray-900 mt-0.5";
+          bannerTitle.textContent = "Belum Ada Suara Masuk (0 Suara)";
+          bannerSub.classList.add("hidden");
+
+          const byNumber = [...candidates].sort((a, b) => Number(a.number) - Number(b.number));
+          podiumContainer.className = byNumber.length === 2
+            ? "grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto w-full"
+            : "grid grid-cols-1 md:grid-cols-3 gap-6 w-full";
+          podiumContainer.innerHTML = byNumber.map((c) => renderZeroVoteCard(c)).join("");
+          runnerUpSection.classList.add("hidden");
+          return;
         }
+
+        // Kondisi 2B: SERI / DRAW pada suara terbanyak
+        const topTiedCandidates = ranked.filter((c) => Number(c.total_votes) === maxVotes);
+        if (topTiedCandidates.length > 1) {
+          syncSessionUiState(false, "draw");
+
+          banner.className = "mb-5 bg-gradient-to-r from-amber-500 via-orange-400 to-amber-500 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl shadow-lg border-2 border-amber-300 relative";
+          bannerKicker.className = "text-[11px] sm:text-xs font-black uppercase tracking-widest text-amber-950";
+          bannerKicker.textContent = "⚖️ HASIL AKHIR SERI (DRAW) • YOUTH CONFERENCE PMR 2026 ⚖️";
+          bannerTitle.className = "text-lg sm:text-2xl lg:text-3xl font-black text-gray-950 mt-0.5 leading-tight";
+          bannerTitle.textContent = `Hasil Seri: ${topTiedCandidates.length} Kandidat Meraih ${maxVotes} Suara!`;
+
+          bannerSub.className = "text-xs sm:text-sm font-extrabold text-amber-950 mt-1";
+          bannerSub.textContent = topTiedCandidates
+            .map((c) => `No. ${c.number} ${c.name} (${c.school})`)
+            .join("  •  ");
+          bannerSub.classList.remove("hidden");
+
+          podiumContainer.className =
+            topTiedCandidates.length === 2
+              ? "grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto w-full"
+              : "grid grid-cols-1 md:grid-cols-3 gap-6 w-full";
+
+          podiumContainer.innerHTML = topTiedCandidates
+            .map((c) => renderDrawCandidateCard(c, totalVotes))
+            .join("");
+
+          const remainingAfterDraw = ranked.filter((c) => Number(c.total_votes) < maxVotes);
+          renderRunnerUpList(remainingAfterDraw, topTiedCandidates.length + 1, totalVotes);
+          return;
+        }
+
+        // Kondisi 2C: Pemenang tunggal di Peringkat #1
+        syncSessionUiState(false, "winner");
+
+        const winner = ranked[0];
+        banner.className = "mb-5 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 px-4 py-3.5 sm:px-6 sm:py-4 rounded-2xl shadow-lg border-2 border-amber-300 relative";
+        bannerKicker.className = "text-[11px] sm:text-xs font-black uppercase tracking-widest text-amber-950";
+        bannerKicker.textContent = "🏆 HASIL AKHIR PEMILIHAN RESMI • YOUTH CONFERENCE PMR 2026 🏆";
+        bannerTitle.className = "text-lg sm:text-2xl lg:text-3xl font-black text-gray-950 mt-0.5 leading-tight";
+        bannerTitle.textContent = `Selamat Kepada ${winner.name}!`;
+        bannerSub.className = "text-xs sm:text-sm font-extrabold text-amber-950/90 mt-1";
+        bannerSub.textContent = `Peraih Suara Terbanyak • No. Urut ${winner.number} (${winner.school})`;
+        bannerSub.classList.remove("hidden");
 
         const topThree = ranked.slice(0, 3);
         const others = ranked.slice(3);
 
         if (topThree.length === 1) {
-          podiumContainer.className = "max-w-xl mx-auto";
+          podiumContainer.className = "max-w-2xl mx-auto w-full";
         } else {
-          podiumContainer.className = "grid grid-cols-1 md:grid-cols-12 gap-5 items-end";
+          podiumContainer.className = "grid grid-cols-1 md:grid-cols-12 gap-6 items-end w-full";
         }
+
+        const isSecondThirdTied =
+          topThree.length >= 3 &&
+          Number(topThree[1].total_votes) === Number(topThree[2].total_votes);
 
         podiumContainer.innerHTML = topThree
-          .map((c, idx) => renderPodiumCard(c, idx + 1, totalVotes, topThree.length))
+          .map((c, idx) => {
+            let displayRank = idx + 1;
+            let isSubTied = false;
+            if (idx === 1 && isSecondThirdTied) {
+              displayRank = 2;
+              isSubTied = true;
+            } else if (idx === 2 && isSecondThirdTied) {
+              displayRank = 2;
+              isSubTied = true;
+            }
+            return renderPodiumCard(c, displayRank, totalVotes, topThree.length, isSubTied);
+          })
           .join("");
 
-        if (others.length > 0) {
-          runnerUpSection.classList.remove("hidden");
-          runnerUpContainer.innerHTML = others
-            .map((c, idx) => {
-              const rank = idx + 4;
-              const pct = totalVotes > 0 ? ((Number(c.total_votes) / totalVotes) * 100).toFixed(1) : "0.0";
-              const photoUrl = resolveCandidatePhoto(c);
-              const fallbackUrl = getFallbackAvatar(c.name, c.number);
-
-              return `
-              <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
-                <div class="flex items-center justify-between gap-3 mb-2.5">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-7 h-7 rounded-full bg-gray-100 text-gray-700 font-extrabold text-xs inline-flex items-center justify-center shrink-0">
-                      #${rank}
-                    </span>
-                    <img
-                      src="${escapeHtml(photoUrl)}"
-                      onerror="this.onerror=null;this.src='${escapeHtml(fallbackUrl)}'"
-                      alt="${escapeHtml(c.name)}"
-                      class="w-11 h-11 rounded-full object-cover border border-gray-200 shrink-0"
-                    />
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-[10px] font-extrabold text-pmi-red bg-pmi-soft px-2 py-0.5 rounded-full">No. ${c.number}</span>
-                        <h4 class="font-extrabold text-sm text-gray-900 truncate">${escapeHtml(c.name)}</h4>
-                      </div>
-                      <p class="text-xs text-gray-500 truncate">${escapeHtml(c.school)}</p>
-                    </div>
-                  </div>
-                  <div class="text-right shrink-0">
-                    <span class="text-lg font-extrabold text-gray-900">${c.total_votes}</span>
-                    <span class="text-xs font-bold text-pmi-red ml-0.5">(${pct}%)</span>
-                  </div>
-                </div>
-                <div class="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
-                  <div class="bg-pmi-red h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
-                </div>
-              </div>
-            `;
-            })
-            .join("");
-        } else {
-          runnerUpSection.classList.add("hidden");
-        }
+        renderRunnerUpList(others, 4, totalVotes);
       } catch (e) {
         console.error("Gagal refresh hasil:", e);
       }
