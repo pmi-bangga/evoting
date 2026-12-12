@@ -2159,6 +2159,10 @@
 
   setInterval(syncPresensiPanelVisibility, 500);
   syncPresensiPanelVisibility();
+  setInterval(() => {
+  const panel = document.getElementById("presensiStagePanel");
+  if (panel && !panel.classList.contains("hidden")) cekTahapPresensi();
+}, 5000);  
 </script>   
 </body>
 
