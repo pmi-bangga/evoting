@@ -477,6 +477,45 @@
 
         const badge = document.getElementById("headerStageBadge");
         const badgeText = document.getElementById("headerStageText");
+        let redirectBox = document.getElementById("evotingUlangNotice");
+
+        if (activeStage === "voting_ulang") {
+          manualFormOverride = false;
+          badge.className = "inline-flex items-center gap-1.5 bg-rose-50 text-pmi-red text-[10px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full border border-rose-200 shrink-0";
+          badgeText.textContent = "Tahap 3 • E-Voting Ulang";
+
+          document.getElementById("presensiForm").classList.add("hidden");
+          document.getElementById("kehadiranSection").classList.add("hidden");
+          document.getElementById("checkinConfirmBar").classList.add("hidden");
+          document.getElementById("backToChecklistBtn").classList.add("hidden");
+
+          if (!redirectBox) {
+            redirectBox = document.createElement("div");
+            redirectBox.id = "evotingUlangNotice";
+            redirectBox.className = "bg-white rounded-2xl border-2 border-rose-200 p-6 text-center shadow-sm space-y-3";
+            redirectBox.innerHTML = `
+              <span class="inline-flex items-center gap-1.5 bg-rose-50 text-pmi-red text-xs font-extrabold px-3 py-1 rounded-full uppercase">
+                🔄 Tahap 3 • E-Voting Ulang
+              </span>
+              <h2 class="text-lg font-black text-gray-900">Presensi Ditutup • Langsung ke Bilik Suara</h2>
+              <p class="text-xs text-gray-600 leading-relaxed">
+                Pemilihan ulang sedang berlangsung. Silakan masuk ke Bilik Suara menggunakan <strong>kartu token yang sudah Anda pegang</strong>.
+              </p>
+              <a href="/" class="inline-block w-full bg-pmi-red hover:bg-pmi-dark text-white font-extrabold text-sm py-3 px-4 rounded-xl transition">
+                Masuk ke Bilik Suara Sekarang →
+              </a>
+            `;
+            const formEl = document.getElementById("presensiForm");
+            formEl.parentNode.insertBefore(redirectBox, formEl);
+          }
+
+          redirectBox.classList.remove("hidden");
+          return;
+        }
+
+        if (redirectBox) {
+          redirectBox.classList.add("hidden");
+        }
 
         if (activeStage === "kehadiran") {
           badge.className = "inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 text-[10px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full border border-emerald-200 shrink-0";
