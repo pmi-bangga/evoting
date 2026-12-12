@@ -25,6 +25,13 @@ function normalizePhone(raw) {
 
 async function ensureTables(env) {
   await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS settings (
+      key TEXT PRIMARY KEY,
+      value TEXT
+    )
+  `).run();
+
+  await env.DB.prepare(`
     CREATE TABLE IF NOT EXISTS schools (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL UNIQUE
@@ -42,6 +49,8 @@ async function ensureTables(env) {
       address TEXT NOT NULL,
       phone TEXT NOT NULL,
       has_token INTEGER DEFAULT 0,
+      is_present INTEGER DEFAULT 0,
+      attended_at TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `).run();
@@ -49,6 +58,21 @@ async function ensureTables(env) {
   try {
     await env.DB.prepare("ALTER TABLE attendance ADD COLUMN has_token INTEGER DEFAULT 0").run();
   } catch (e) {}
+
+  try {
+    await env.DB.prepare("ALTER TABLE attendance ADD COLUMN is_present INTEGER DEFAULT 0").run();
+  } catch (e) {}
+
+  try {
+    await env.DB.prepare("ALTER TABLE attendance ADD COLUMN attended_at TEXT").run();
+  } catch (e) {}
+}
+
+async function getCurrentStage(env) {
+  const row = await env.DB.prepare(
+    "SELECT value FROM settings WHERE key = 'presensi_stage'"
+  ).first();
+  return row?.value === "kehadiran" ? "kehadiran" : "dpt";
 }
 
 export async function onRequestGet({ request, env }) {
@@ -57,6 +81,7 @@ export async function onRequestGet({ request, env }) {
   try {
     await ensureTables(env);
 
+    // 1. Daftar Sekolah untuk Autocomplete
     if (url.searchParams.get("schools") === "1") {
       const { results } = await env.DB.prepare(
         "SELECT id, name FROM schools ORDER BY name ASC"
@@ -64,24 +89,63 @@ export async function onRequestGet({ request, env }) {
       return jsonResponse({ success: true, schools: results || [] });
     }
 
-    if (url.searchParams.get("live") === "1") {
+    // 2. Data Publik untuk Halaman Presensi (Cek Tahap DPT / Daftar Centang Kehadiran)
+    if (url.searchParams.get("public") === "1") {
+      const stage = await getCurrentStage(env);
       const { results } = await env.DB.prepare(`
-        SELECT id, full_name, school, gender, created_at
+        SELECT id, full_name, school, gender, birth_place, birth_date, COALESCE(is_present, 0) AS is_present
+        FROM attendance
+        ORDER BY school ASC, full_name ASC
+      `).all();
+
+      const rows = results || [];
+      const totalPresent = rows.filter((r) => Number(r.is_present) === 1).length;
+
+      return jsonResponse({
+        success: true,
+        stage,
+        total_dpt: rows.length,
+        total_present: totalPresent,
+        dpt: rows
+      });
+    }
+
+    // 3. Data Live untuk Layar Proyektor (/results)
+    if (url.searchParams.get("live") === "1") {
+      const stage = await getCurrentStage(env);
+
+      const { results: allDpt } = await env.DB.prepare(`
+        SELECT id, full_name, school, gender, COALESCE(is_present, 0) AS is_present, created_at
         FROM attendance
         ORDER BY id DESC
       `).all();
 
+      const { results: presentList } = await env.DB.prepare(`
+        SELECT id, full_name, school, gender, COALESCE(is_present, 0) AS is_present, attended_at, created_at
+        FROM attendance
+        WHERE COALESCE(is_present, 0) = 1
+        ORDER BY attended_at DESC, id DESC
+      `).all();
+
+      const dptRows = allDpt || [];
+      const presentRows = presentList || [];
+
       return jsonResponse({
         success: true,
-        total_present: (results || []).length,
-        attendees: results || []
+        stage,
+        total_dpt: dptRows.length,
+        total_present: presentRows.length,
+        latest_dpt: dptRows,
+        attendees: presentRows
       });
     }
 
+    // 4. Data Lengkap Khusus Admin
     if (!isAuthorized(request, env)) {
       return jsonResponse({ success: false, message: "Unauthorized" }, 401);
     }
 
+    const stage = await getCurrentStage(env);
     const q = (url.searchParams.get("q") || "").trim();
     let query = "SELECT * FROM attendance ORDER BY id DESC";
     let params = [];
@@ -102,9 +166,15 @@ export async function onRequestGet({ request, env }) {
       "SELECT COUNT(*) as total FROM schools"
     ).all();
 
+    const rows = attendees || [];
+    const totalPresent = rows.filter((r) => Number(r.is_present) === 1).length;
+
     return jsonResponse({
       success: true,
-      attendees: attendees || [],
+      stage,
+      total_dpt: rows.length,
+      total_present: totalPresent,
+      attendees: rows,
       school_count: schoolRows?.[0]?.total || 0
     });
   } catch (err) {
@@ -118,6 +188,68 @@ export async function onRequestPost({ request, env }) {
     await ensureTables(env);
 
     // ==================== AKSI KHUSUS ADMIN ====================
+    if (body.action === "set_stage") {
+      if (!isAuthorized(request, env)) {
+        return jsonResponse({ success: false, message: "Unauthorized" }, 401);
+      }
+
+      const nextStage = body.stage === "kehadiran" ? "kehadiran" : "dpt";
+      await env.DB.prepare(`
+        INSERT INTO settings (key, value) VALUES ('presensi_stage', ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value
+      `).bind(nextStage).run();
+
+      return jsonResponse({
+        success: true,
+        stage: nextStage,
+        message: nextStage === "kehadiran"
+          ? "Mode diubah ke Tahap 2: Centang Kehadiran dari Daftar DPT."
+          : "Mode diubah ke Tahap 1: Pendataan DPT."
+      });
+    }
+
+    if (body.action === "reset_demo") {
+      if (!isAuthorized(request, env)) {
+        return jsonResponse({ success: false, message: "Unauthorized" }, 401);
+      }
+
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM votes"),
+        env.DB.prepare("DELETE FROM tokens WHERE UPPER(token) LIKE 'DEMO%'"),
+        env.DB.prepare("UPDATE tokens SET is_used = 0"),
+        env.DB.prepare("UPDATE attendance SET is_present = 0, attended_at = NULL, has_token = 0")
+      ]);
+
+      return jsonResponse({
+        success: true,
+        message: "Suara simulasi & token DEMO berhasil dihapus. Data DPT tetap tersimpan!"
+      });
+    }
+
+    if (body.action === "toggle_present_mark") {
+      if (!isAuthorized(request, env)) {
+        return jsonResponse({ success: false, message: "Unauthorized" }, 401);
+      }
+
+      const attendeeId = Number(body.id);
+      const nextState = body.is_present ? 1 : 0;
+
+      if (nextState === 1) {
+        await env.DB.prepare(
+          "UPDATE attendance SET is_present = 1, attended_at = datetime('now', '+7 hours') WHERE id = ?"
+        ).bind(attendeeId).run();
+      } else {
+        await env.DB.prepare(
+          "UPDATE attendance SET is_present = 0, attended_at = NULL WHERE id = ?"
+        ).bind(attendeeId).run();
+      }
+
+      return jsonResponse({
+        success: true,
+        message: nextState ? "Peserta ditandai hadir." : "Status hadir dibatalkan."
+      });
+    }
+
     if (body.action === "toggle_token_mark") {
       if (!isAuthorized(request, env)) {
         return jsonResponse({ success: false, message: "Unauthorized" }, 401);
@@ -179,7 +311,7 @@ export async function onRequestPost({ request, env }) {
         return jsonResponse({ success: false, message: "Unauthorized" }, 401);
       }
       await env.DB.prepare("DELETE FROM attendance WHERE id = ?").bind(Number(body.id)).run();
-      return jsonResponse({ success: true, message: "Data presensi dihapus." });
+      return jsonResponse({ success: true, message: "Data peserta dihapus." });
     }
 
     if (body.action === "reset_attendance") {
@@ -187,10 +319,52 @@ export async function onRequestPost({ request, env }) {
         return jsonResponse({ success: false, message: "Unauthorized" }, 401);
       }
       await env.DB.prepare("DELETE FROM attendance").run();
-      return jsonResponse({ success: true, message: "Seluruh data presensi berhasil dikosongkan." });
+      return jsonResponse({ success: true, message: "Seluruh data DPT & presensi berhasil dikosongkan." });
     }
 
-    // ==================== SUBMIT PRESENSI PESERTA ====================
+    // ==================== TAHAP 2: PESERTA CENTANG KEHADIRAN DARI DPT ====================
+    if (body.action === "checkin") {
+      const attendeeId = Number(body.id);
+      if (!attendeeId) {
+        return jsonResponse({
+          success: false,
+          message: "Silakan pilih nama Anda dari daftar DPT terlebih dahulu."
+        }, 400);
+      }
+
+      const person = await env.DB.prepare(
+        "SELECT id, full_name, school, gender, birth_place, birth_date, COALESCE(is_present, 0) AS is_present FROM attendance WHERE id = ?"
+      ).bind(attendeeId).first();
+
+      if (!person) {
+        return jsonResponse({
+          success: false,
+          message: "Data peserta tidak ditemukan dalam DPT."
+        }, 404);
+      }
+
+      if (Number(person.is_present) !== 1) {
+        await env.DB.prepare(`
+          UPDATE attendance
+          SET is_present = 1, attended_at = datetime('now', '+7 hours')
+          WHERE id = ?
+        `).bind(attendeeId).run();
+      }
+
+      return jsonResponse({
+        success: true,
+        message: "Kehadiran berhasil dikonfirmasi! Silakan tunjukkan bukti ini ke meja panitia untuk pengambilan token.",
+        data: {
+          full_name: person.full_name,
+          school: person.school,
+          gender: person.gender,
+          birth_place: person.birth_place,
+          birth_date: person.birth_date
+        }
+      });
+    }
+
+    // ==================== TAHAP 1: PENDAFTARAN BIODATA DPT ====================
     const fullName = String(body.full_name || "").replace(/\s+/g, " ").trim();
     const school = String(body.school || "").replace(/\s+/g, " ").trim();
     const gender = String(body.gender || "").trim();
@@ -202,7 +376,7 @@ export async function onRequestPost({ request, env }) {
     if (!fullName || !school || !gender || !birthPlace || !birthDate || !address || !phone) {
       return jsonResponse({
         success: false,
-        message: "Semua kolom wajib diisi lengkap sebelum mengirim presensi."
+        message: "Semua kolom wajib diisi lengkap sebelum mengirim data DPT."
       }, 400);
     }
 
@@ -229,7 +403,7 @@ export async function onRequestPost({ request, env }) {
     if (dupPhone) {
       return jsonResponse({
         success: false,
-        message: `Presensi ditolak: Nomor HP ${phone} sudah terdaftar atas nama ${dupPhone.full_name} (${dupPhone.school}).`
+        message: `Pendaftaran ditolak: Nomor HP ${phone} sudah terdaftar atas nama ${dupPhone.full_name} (${dupPhone.school}).`
       }, 409);
     }
 
@@ -242,7 +416,7 @@ export async function onRequestPost({ request, env }) {
     if (dupIdentity) {
       return jsonResponse({
         success: false,
-        message: `Presensi ditolak: Peserta atas nama ${fullName} dari ${school} sudah tercatat hadir sebelumnya.`
+        message: `Pendaftaran ditolak: Peserta atas nama ${fullName} dari ${school} sudah terdaftar dalam DPT.`
       }, 409);
     }
 
@@ -255,20 +429,20 @@ export async function onRequestPost({ request, env }) {
     if (dupNameSchool) {
       return jsonResponse({
         success: false,
-        message: `Presensi ditolak: Nama "${fullName}" dari ${school} sudah tercatat hadir. Hubungi panitia jika ada dua peserta bernama persis sama.`
+        message: `Pendaftaran ditolak: Nama "${fullName}" dari ${school} sudah terdaftar di DPT. Hubungi panitia jika ada dua peserta bernama persis sama.`
       }, 409);
     }
 
     await env.DB.prepare(`
-      INSERT INTO attendance (full_name, school, gender, birth_place, birth_date, address, phone, has_token, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 0, datetime('now', '+7 hours'))
+      INSERT INTO attendance (full_name, school, gender, birth_place, birth_date, address, phone, has_token, is_present, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, datetime('now', '+7 hours'))
     `)
       .bind(fullName, school, gender, birthPlace, birthDate, address, phone)
       .run();
 
     return jsonResponse({
       success: true,
-      message: "Presensi berhasil dicatat! Silakan tunjukkan bukti ini ke meja panitia untuk pengambilan token.",
+      message: "Berhasil terdaftar dalam Daftar Pemilih Tetap (DPT)!",
       data: { full_name: fullName, school, gender, birth_place: birthPlace, birth_date: birthDate }
     });
   } catch (err) {
