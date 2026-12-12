@@ -1836,17 +1836,37 @@
 
   async function cekTahapPresensi() {
     const info = document.getElementById("stageStatusInfo");
+    const summary = document.getElementById("gapSummaryText");
     const token = getAdminAuthToken();
     try {
       const res = await fetch("/api/presensi", {
         headers: token ? { "Authorization": `Bearer ${token}` } : {}
       });
       const json = await res.json();
-      if (json.success && info) {
-        const label = json.stage === "kehadiran"
-          ? "Tahap 2: Centang Kehadiran DPT"
-          : "Tahap 1: Pendataan DPT";
-        info.textContent = `Aktif: ${label} • Terdaftar DPT: ${json.total_dpt || 0} | Hadir: ${json.total_present || 0}`;
+      if (json.success) {
+        const stageMap = {
+          dpt: "Tahap 1: Pendataan DPT",
+          kehadiran: "Tahap 2: Centang Kehadiran DPT",
+          voting_ulang: "Tahap 3: E-Voting Ulang (QR Langsung ke Bilik Suara)"
+        };
+        const label = stageMap[json.stage] || "Tahap 1: Pendataan DPT";
+
+        if (info) {
+          info.textContent = `Aktif: ${label} • Terdaftar DPT: ${json.total_dpt || 0} | Hadir: ${json.total_present || 0}`;
+        }
+
+        if (typeof trackerDptRows !== "undefined" && Array.isArray(json.attendees)) {
+          trackerDptRows = json.attendees;
+          const totalDpt = trackerDptRows.length;
+          const totalPresent = trackerDptRows.filter((r) => Number(r.is_present) === 1).length;
+          const totalToken = trackerDptRows.filter((r) => Number(r.has_token) === 1).length;
+          if (summary) {
+            summary.textContent = `DPT: ${totalDpt} • Hadir: ${totalPresent} (Belum hadir: ${totalDpt - totalPresent}) • Sudah ambil token: ${totalToken}`;
+          }
+          if (typeof renderDptTrackerTable === "function") {
+            renderDptTrackerTable();
+          }
+        }
       } else if (info) {
         info.textContent = "Klik tombol di samping untuk mengatur tahap presensi.";
       }
