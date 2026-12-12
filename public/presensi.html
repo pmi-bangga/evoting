@@ -464,6 +464,9 @@
     }
 
     async function syncPublicPresensi() {
+      const successVisible = !document.getElementById("successCard").classList.contains("hidden");
+      if (successVisible) return;
+
       try {
         const res = await fetch("/api/presensi?public=1");
         const json = await res.json();
@@ -474,7 +477,6 @@
 
         const badge = document.getElementById("headerStageBadge");
         const badgeText = document.getElementById("headerStageText");
-        const successVisible = !document.getElementById("successCard").classList.contains("hidden");
 
         if (activeStage === "kehadiran") {
           badge.className = "inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 text-[10px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full border border-emerald-200 shrink-0";
@@ -484,7 +486,7 @@
           updateSchoolFilterDropdown(dptList);
           renderChecklist();
 
-          if (!successVisible && !manualFormOverride) {
+          if (!manualFormOverride) {
             document.getElementById("presensiForm").classList.add("hidden");
             document.getElementById("kehadiranSection").classList.remove("hidden");
           }
@@ -494,11 +496,9 @@
           badgeText.textContent = "Tahap 1 • Pendataan DPT";
           document.getElementById("checkinConfirmBar").classList.add("hidden");
 
-          if (!successVisible) {
-            document.getElementById("kehadiranSection").classList.add("hidden");
-            document.getElementById("backToChecklistBtn").classList.add("hidden");
-            document.getElementById("presensiForm").classList.remove("hidden");
-          }
+          document.getElementById("kehadiranSection").classList.add("hidden");
+          document.getElementById("backToChecklistBtn").classList.add("hidden");
+          document.getElementById("presensiForm").classList.remove("hidden");
         }
       } catch (e) {
         console.warn("Gagal sinkronisasi tahap presensi:", e);
@@ -543,6 +543,8 @@
       } else {
         document.getElementById("presensiForm").classList.remove("hidden");
       }
+
+      syncPublicPresensi();
     }
 
     async function submitDptCheckin() {
