@@ -21,10 +21,10 @@
     }
   </script>
 </head>
-<body class="bg-[#F8F9FA] min-h-screen text-gray-800 font-sans antialiased">
+<body class="bg-[#F8F9FA] min-h-screen text-gray-800 font-sans antialiased pb-20">
   <div class="bg-pmi-red h-1.5 w-full"></div>
 
-  <header class="bg-white border-b border-gray-200 sticky top-0 z-20 shadow-xs">
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-20 shadow-sm">
     <div class="max-w-2xl mx-auto py-3 px-4 sm:px-6 flex items-center gap-3 sm:gap-4">
       <img src="/img/logo-pmi.png" alt="Palang Merah Indonesia" class="h-9 sm:h-11 w-auto object-contain shrink-0" />
       <div class="flex-1 border-l border-gray-200 pl-3 sm:pl-4">
@@ -32,9 +32,9 @@
           <span class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-pmi-red leading-tight">
             Registrasi • PMI Kab. Purbalingga
           </span>
-          <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 text-[10px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full border border-emerald-200 shrink-0">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>Presensi Hadir</span>
+          <span id="headerStageBadge" class="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 text-[10px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full border border-blue-200 shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
+            <span id="headerStageText">Tahap 1 • DPT</span>
           </span>
         </div>
         <h1 class="text-[13px] sm:text-lg font-extrabold text-gray-900 leading-tight mt-1">
@@ -50,17 +50,17 @@
       <span id="alertText"></span>
     </div>
 
-    <!-- Kartu Bukti Berhasil Presensi -->
-    <div id="successCard" class="hidden bg-white p-6 sm:p-8 rounded-2xl shadow-xs border border-gray-200 text-center space-y-4">
+    <!-- Kartu Bukti Berhasil (Berlaku untuk Tahap 1 DPT maupun Tahap 2 Kehadiran) -->
+    <div id="successCard" class="hidden bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-gray-200 text-center space-y-4">
       <div class="w-16 h-16 bg-emerald-50 text-emerald-600 border-2 border-emerald-200 rounded-full flex items-center justify-center mx-auto text-3xl font-bold">
         ✓
       </div>
       <div>
-        <span class="bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
+        <span id="proofBadge" class="bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
           Tercatat Hadir
         </span>
-        <h2 class="text-xl font-extrabold text-gray-900 mt-2">Presensi Berhasil Dikirim</h2>
-        <p class="text-xs sm:text-sm text-gray-500 mt-1">
+        <h2 id="proofTitle" class="text-xl font-extrabold text-gray-900 mt-2">Presensi Berhasil Dikirim</h2>
+        <p id="proofDesc" class="text-xs sm:text-sm text-gray-500 mt-1">
           Tunjukkan layar bukti hadir ini kepada panitia meja registrasi untuk menerima <strong>Struk Token Pemilih</strong>.
         </p>
       </div>
@@ -101,11 +101,71 @@
       </div>
     </div>
 
-    <!-- Form Biodata Presensi -->
-    <form id="presensiForm" class="bg-white p-5 sm:p-7 rounded-2xl shadow-xs border border-gray-200 space-y-4">
-      <div class="border-b border-gray-100 pb-3">
-        <h2 class="text-base sm:text-lg font-extrabold text-gray-900">Formulir Daftar Hadir Peserta</h2>
-        <p class="text-xs text-gray-500 mt-0.5">Lengkapi data diri dengan benar untuk pendataan peserta dan sertifikat.</p>
+    <!-- TAHAP 2: CENTANG KEHADIRAN DARI DAFTAR DPT -->
+    <div id="kehadiranSection" class="hidden space-y-4">
+      <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-gray-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-gray-900">Konfirmasi Kehadiran dari DPT</h2>
+            <p class="text-xs text-gray-500 mt-0.5">Tidak perlu mengetik ulang—pilih nama Anda di bawah ini lalu konfirmasi.</p>
+          </div>
+          <span id="kehadiranStatsPill" class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold px-3 py-1 rounded-full">
+            0 / 0 Hadir
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input
+            type="text"
+            id="searchDptInput"
+            placeholder="🔍 Cari nama Anda..."
+            class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          />
+          <select
+            id="filterSchoolSelect"
+            class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          >
+            <option value="">Semua Sekolah / Pangkalan</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="dptChecklistBox" class="space-y-2">
+        <p class="bg-white rounded-2xl border border-gray-200 p-6 text-center text-xs text-gray-400">
+          Memuat daftar DPT...
+        </p>
+      </div>
+
+      <div class="text-center pt-2">
+        <button
+          type="button"
+          onclick="openManualDptForm()"
+          class="text-xs font-bold text-gray-500 hover:text-pmi-red underline"
+        >
+          Nama belum terdaftar di DPT? Isi formulir biodata baru
+        </button>
+      </div>
+    </div>
+
+    <!-- TAHAP 1: FORM BIODATA PENDATAAN DPT (Asli Anda) -->
+    <form id="presensiForm" class="bg-white p-5 sm:p-7 rounded-2xl shadow-sm border border-gray-200 space-y-4">
+      <div class="border-b border-gray-100 pb-3 flex items-start justify-between gap-2">
+        <div>
+          <h2 id="formHeadingTitle" class="text-base sm:text-lg font-extrabold text-gray-900">
+            Formulir Daftar Pemilih Tetap (DPT)
+          </h2>
+          <p id="formHeadingDesc" class="text-xs text-gray-500 mt-0.5">
+            Lengkapi data diri asli dengan benar untuk pendataan DPT dan sertifikat.
+          </p>
+        </div>
+        <button
+          type="button"
+          id="backToChecklistBtn"
+          onclick="backToChecklist()"
+          class="hidden shrink-0 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg"
+        >
+          ← Kembali ke DPT
+        </button>
       </div>
 
       <!-- 1. Nama Lengkap -->
@@ -223,19 +283,45 @@
         <button
           type="submit"
           id="submitPresensiBtn"
-          class="w-full bg-pmi-red hover:bg-pmi-dark text-white font-bold py-3.5 rounded-xl text-sm sm:text-base shadow-xs transition disabled:opacity-50"
+          class="w-full bg-pmi-red hover:bg-pmi-dark text-white font-bold py-3.5 rounded-xl text-sm sm:text-base shadow-sm transition disabled:opacity-50"
         >
-          Kirim Presensi Kehadiran
+          Simpan Data DPT
         </button>
       </div>
     </form>
   </main>
+
+  <!-- Bilah Konfirmasi saat Nama DPT Dicentang pada Tahap 2 -->
+  <div id="checkinConfirmBar" class="hidden fixed bottom-0 inset-x-0 bg-white border-t-2 border-emerald-500 shadow-lg p-3.5 z-30">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">
+          Peserta Dipilih:
+        </span>
+        <p id="pickedNameText" class="text-sm font-extrabold text-gray-900 truncate">-</p>
+        <p id="pickedSchoolText" class="text-xs text-gray-500 truncate">-</p>
+      </div>
+      <button
+        type="button"
+        id="confirmCheckinBtn"
+        onclick="submitDptCheckin()"
+        class="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm px-4 sm:px-5 py-3 rounded-xl transition"
+      >
+        ✓ Konfirmasi Hadir
+      </button>
+    </div>
+  </div>
 
   <footer class="text-center text-xs text-gray-400 pb-8 px-4">
     Panitia Youth Conference PMR 2026 • Palang Merah Indonesia Kabupaten Purbalingga
   </footer>
 
   <script>
+    let activeStage = "dpt";
+    let dptList = [];
+    let selectedDptId = null;
+    let manualFormOverride = false;
+
     function escapeHtml(str) {
       return String(str)
         .replace(/&/g, "&amp;")
@@ -271,11 +357,223 @@
       }
     }
 
+    function updateSchoolFilterDropdown(rows) {
+      const sel = document.getElementById("filterSchoolSelect");
+      const prev = sel.value;
+      const schools = [...new Set(rows.map((r) => r.school).filter(Boolean))].sort();
+      sel.innerHTML = `<option value="">Semua Sekolah / Pangkalan</option>` +
+        schools.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+      if (schools.includes(prev)) sel.value = prev;
+    }
+
+    function toggleSelectDpt(id) {
+      const item = dptList.find((r) => Number(r.id) === Number(id));
+      if (!item || Number(item.is_present) === 1) return;
+
+      selectedDptId = Number(selectedDptId) === Number(id) ? null : Number(id);
+      renderChecklist();
+
+      const bar = document.getElementById("checkinConfirmBar");
+      if (selectedDptId) {
+        document.getElementById("pickedNameText").textContent = item.full_name;
+        document.getElementById("pickedSchoolText").textContent = item.school;
+        bar.classList.remove("hidden");
+      } else {
+        bar.classList.add("hidden");
+      }
+    }
+
+    function renderChecklist() {
+      const box = document.getElementById("dptChecklistBox");
+      const q = document.getElementById("searchDptInput").value.trim().toLowerCase();
+      const sch = document.getElementById("filterSchoolSelect").value;
+
+      const filtered = dptList.filter((r) => {
+        const matchQ = !q || r.full_name.toLowerCase().includes(q) || r.school.toLowerCase().includes(q);
+        const matchS = !sch || r.school === sch;
+        return matchQ && matchS;
+      });
+
+      if (!filtered.length) {
+        box.innerHTML = `<p class="bg-white rounded-2xl border border-gray-200 p-6 text-center text-xs text-gray-500">Nama tidak ditemukan di daftar DPT.</p>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map((r) => {
+        const isPresent = Number(r.is_present) === 1;
+        const isPicked = Number(selectedDptId) === Number(r.id);
+
+        if (isPresent) {
+          return `
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-6 h-6 rounded-md bg-emerald-600 text-white font-bold text-xs inline-flex items-center justify-center shrink-0">✓</span>
+                <div class="min-w-0">
+                  <p class="text-sm font-extrabold text-gray-900 truncate">${escapeHtml(r.full_name)}</p>
+                  <p class="text-xs text-gray-600 truncate">${escapeHtml(r.school)}</p>
+                </div>
+              </div>
+              <span class="shrink-0 bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
+                Sudah Hadir
+              </span>
+            </div>
+          `;
+        }
+
+        const rowClass = isPicked
+          ? "bg-emerald-50 border-2 border-emerald-600"
+          : "bg-white hover:border-emerald-300 border border-gray-200";
+        const checkClass = isPicked
+          ? "bg-emerald-600 border-emerald-600 text-white"
+          : "bg-white border-gray-300 text-transparent";
+
+        return `
+          <button
+            type="button"
+            onclick="toggleSelectDpt(${r.id})"
+            class="w-full text-left ${rowClass} rounded-xl p-3.5 flex items-center justify-between gap-3 transition"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-6 h-6 rounded-md border-2 ${checkClass} font-bold text-xs inline-flex items-center justify-center shrink-0">✓</span>
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-gray-900 truncate">${escapeHtml(r.full_name)}</p>
+                <p class="text-xs text-gray-500 truncate">${escapeHtml(r.school)}</p>
+              </div>
+            </div>
+            <span class="shrink-0 text-xs font-bold ${isPicked ? "text-emerald-700" : "text-gray-400"}">
+              ${isPicked ? "Dipilih" : "Pilih"}
+            </span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function openManualDptForm() {
+      manualFormOverride = true;
+      document.getElementById("kehadiranSection").classList.add("hidden");
+      document.getElementById("checkinConfirmBar").classList.add("hidden");
+      document.getElementById("presensiForm").classList.remove("hidden");
+      document.getElementById("backToChecklistBtn").classList.remove("hidden");
+    }
+
+    function backToChecklist() {
+      manualFormOverride = false;
+      document.getElementById("presensiForm").classList.add("hidden");
+      document.getElementById("backToChecklistBtn").classList.add("hidden");
+      document.getElementById("kehadiranSection").classList.remove("hidden");
+    }
+
+    async function syncPublicPresensi() {
+      try {
+        const res = await fetch("/api/presensi?public=1");
+        const json = await res.json();
+        if (!json.success) return;
+
+        activeStage = json.stage || "dpt";
+        dptList = json.dpt || [];
+
+        const badge = document.getElementById("headerStageBadge");
+        const badgeText = document.getElementById("headerStageText");
+        const successVisible = !document.getElementById("successCard").classList.contains("hidden");
+
+        if (activeStage === "kehadiran") {
+          badge.className = "inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 text-[10px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full border border-emerald-200 shrink-0";
+          badgeText.textContent = "Tahap 2 • Presensi Hadir";
+          document.getElementById("kehadiranStatsPill").textContent = `${json.total_present || 0} / ${json.total_dpt || 0} Hadir`;
+
+          updateSchoolFilterDropdown(dptList);
+          renderChecklist();
+
+          if (!successVisible && !manualFormOverride) {
+            document.getElementById("presensiForm").classList.add("hidden");
+            document.getElementById("kehadiranSection").classList.remove("hidden");
+          }
+        } else {
+          manualFormOverride = false;
+          badge.className = "inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 text-[10px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full border border-blue-200 shrink-0";
+          badgeText.textContent = "Tahap 1 • Pendataan DPT";
+          document.getElementById("checkinConfirmBar").classList.add("hidden");
+
+          if (!successVisible) {
+            document.getElementById("kehadiranSection").classList.add("hidden");
+            document.getElementById("backToChecklistBtn").classList.add("hidden");
+            document.getElementById("presensiForm").classList.remove("hidden");
+          }
+        }
+      } catch (e) {
+        console.warn("Gagal sinkronisasi tahap presensi:", e);
+      }
+    }
+
+    function showProofScreen(data, isCheckinMode) {
+      document.getElementById("proofName").textContent = data.full_name;
+      document.getElementById("proofSchool").textContent = data.school;
+      document.getElementById("proofGender").textContent = data.gender;
+      document.getElementById("proofBirth").textContent = `${data.birth_place}, ${data.birth_date}`;
+
+      if (isCheckinMode) {
+        document.getElementById("proofBadge").textContent = "Tercatat Hadir";
+        document.getElementById("proofTitle").textContent = "Kehadiran Berhasil Dikonfirmasi";
+        document.getElementById("proofDesc").innerHTML =
+          'Tunjukkan layar bukti hadir ini kepada panitia meja registrasi untuk menerima <strong>Struk Token Pemilih</strong>.';
+      } else {
+        document.getElementById("proofBadge").textContent = "Terdaftar DPT";
+        document.getElementById("proofTitle").textContent = "Data DPT Berhasil Disimpan";
+        document.getElementById("proofDesc").innerHTML =
+          'Nama Anda telah masuk ke dalam <strong>Daftar Pemilih Tetap (DPT)</strong> untuk sesi pemilihan.';
+      }
+
+      document.getElementById("presensiForm").classList.add("hidden");
+      document.getElementById("kehadiranSection").classList.add("hidden");
+      document.getElementById("checkinConfirmBar").classList.add("hidden");
+      document.getElementById("successCard").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
     function resetPresensiForm() {
       document.getElementById("presensiForm").reset();
       document.getElementById("successCard").classList.add("hidden");
-      document.getElementById("presensiForm").classList.remove("hidden");
+      selectedDptId = null;
+      manualFormOverride = false;
       hideError();
+
+      if (activeStage === "kehadiran") {
+        document.getElementById("kehadiranSection").classList.remove("hidden");
+        renderChecklist();
+      } else {
+        document.getElementById("presensiForm").classList.remove("hidden");
+      }
+    }
+
+    async function submitDptCheckin() {
+      if (!selectedDptId) return;
+      hideError();
+
+      const btn = document.getElementById("confirmCheckinBtn");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+
+      try {
+        const res = await fetch("/api/presensi", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "checkin", id: selectedDptId })
+        });
+        const json = await res.json();
+
+        if (json.success && json.data) {
+          selectedDptId = null;
+          await syncPublicPresensi();
+          showProofScreen(json.data, true);
+        } else {
+          showError(json.message || "Gagal mengonfirmasi kehadiran.");
+        }
+      } catch (err) {
+        showError("Koneksi bermasalah. Silakan coba ulang.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✓ Konfirmasi Hadir";
+      }
     }
 
     document.getElementById("presensiForm").addEventListener("submit", async (e) => {
@@ -300,7 +598,7 @@
 
       const btn = document.getElementById("submitPresensiBtn");
       btn.disabled = true;
-      btn.textContent = "Menyimpan Presensi...";
+      btn.textContent = "Menyimpan Data DPT...";
 
       try {
         const res = await fetch("/api/presensi", {
@@ -311,26 +609,25 @@
         const json = await res.json();
 
         if (json.success) {
-          document.getElementById("proofName").textContent = payload.full_name;
-          document.getElementById("proofSchool").textContent = payload.school;
-          document.getElementById("proofGender").textContent = payload.gender;
-          document.getElementById("proofBirth").textContent = `${payload.birth_place}, ${payload.birth_date}`;
-
-          document.getElementById("presensiForm").classList.add("hidden");
-          document.getElementById("successCard").classList.remove("hidden");
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          await syncPublicPresensi();
+          showProofScreen(payload, false);
         } else {
-          showError(json.message || "Gagal mengirim presensi.");
+          showError(json.message || "Gagal mengirim data DPT.");
         }
       } catch (err) {
         showError("Koneksi bermasalah. Silakan coba kirim ulang.");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Kirim Presensi Kehadiran";
+        btn.textContent = "Simpan Data DPT";
       }
     });
 
+    document.getElementById("searchDptInput").addEventListener("input", renderChecklist);
+    document.getElementById("filterSchoolSelect").addEventListener("change", renderChecklist);
+
     loadSchoolList();
+    syncPublicPresensi();
+    setInterval(syncPublicPresensi, 4000);
   </script>
 </body>
 </html>
