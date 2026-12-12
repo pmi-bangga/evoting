@@ -10,6 +10,33 @@ function jsonResponse(data, status = 200) {
 
 export async function onRequestGet({ env }) {
   try {
+    let votingOpen = true;
+    try {
+      const settingRow = await env.DB.prepare(
+        "SELECT value FROM settings WHERE key = 'voting_open'"
+      ).first();
+      if (settingRow && settingRow.value !== undefined) {
+        votingOpen =
+          settingRow.value === "1" ||
+          settingRow.value === 1 ||
+          settingRow.value === "true" ||
+          settingRow.value === true;
+      }
+    } catch (e) {
+      try {
+        const altRow = await env.DB.prepare(
+          "SELECT voting_open FROM settings LIMIT 1"
+        ).first();
+        if (altRow && altRow.voting_open !== undefined) {
+          votingOpen =
+            altRow.voting_open === "1" ||
+            altRow.voting_open === 1 ||
+            altRow.voting_open === "true" ||
+            altRow.voting_open === true;
+        }
+      } catch (e2) {}
+    }
+
     const { results: candidates } = await env.DB.prepare(`
       SELECT
         c.id,
@@ -37,6 +64,7 @@ export async function onRequestGet({ env }) {
 
     return jsonResponse({
       success: true,
+      voting_open: votingOpen,
       candidates: candidates || [],
       stats: {
         total_tokens: totalTokens,
