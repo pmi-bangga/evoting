@@ -2170,6 +2170,25 @@
   const panel = document.getElementById("presensiStagePanel");
   if (panel && !panel.classList.contains("hidden")) cekTahapPresensi();
 }, 5000);  
+    async function resetSuaraPertahankanToken() {
+    if (!confirm("Reset semua suara masuk dan aktifkan kembali token yang sudah dipegang peserta untuk putaran ulang? (Data DPT & kehadiran tetap aman)")) return;
+    const token = getAdminAuthToken();
+    try {
+      const res = await fetch("/api/presensi", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ action: "reset_votes_keep_tokens" })
+      });
+      const json = await res.json();
+      alert(json.message || "Suara berhasil direset, token lama aktif kembali.");
+      cekTahapPresensi();
+    } catch (e) {
+      alert("Gagal mereset suara.");
+    }
+  }
 </script>   
 </body>
 
