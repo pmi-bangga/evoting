@@ -194,6 +194,42 @@ export async function onRequestPost({ request, env }) {
       }
 
       const nextStage = body.stage === "kehadiran" ? "kehadiran" : "dpt";
+
+      if (nextStage === "kehadiran") {
+        // Pengaman: cek apakah sudah ada suara resmi (non-DEMO) yang masuk
+        let hasOfficialVotes = false;
+        try {
+          const officialUsed = await env.DB.prepare(
+            "SELECT COUNT(*) AS cnt FROM tokens WHERE UPPER(token) NOT LIKE 'DEMO%' AND is_used = 1"
+          ).first();
+          hasOfficialVotes = Number(officialUsed?.cnt || 0) > 0;
+        } catch (e) {}
+
+        if (!hasOfficialVotes) {
+          await env.DB.batch([
+            env.DB.prepare(`
+              INSERT INTO settings (key, value) VALUES ('presensi_stage', 'kehadiran')
+              ON CONFLICT(key) DO UPDATE SET value = excluded.value
+            `),
+            env.DB.prepare(`
+              INSERT INTO settings (key, value) VALUES ('voting_open', '0')
+              ON CONFLICT(key) DO UPDATE SET value = excluded.value
+            `),
+            env.DB.prepare("UPDATE settings SET value = '0' WHERE key = 'is_open'"),
+            env.DB.prepare("DELETE FROM votes"),
+            env.DB.prepare("DELETE FROM tokens WHERE UPPER(token) LIKE 'DEMO%'"),
+            env.DB.prepare("UPDATE tokens SET is_used = 0"),
+            env.DB.prepare("UPDATE attendance SET is_present = 0, attended_at = NULL, has_token = 0")
+          ]);
+
+          return jsonResponse({
+            success: true,
+            stage: "kehadiran",
+            message: "Tahap 2 (Centang Kehadiran) aktif, data demo dibersihkan, dan sesi voting otomatis ditutup (belum dibuka)."
+          });
+        }
+      }
+
       await env.DB.prepare(`
         INSERT INTO settings (key, value) VALUES ('presensi_stage', ?)
         ON CONFLICT(key) DO UPDATE SET value = excluded.value
