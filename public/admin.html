@@ -30,41 +30,33 @@
         @media print {
             @page {
                 size: A4 portrait;
-                margin: 15mm 18mm;
+                margin: 12mm 16mm;
             }
 
-            body * {
-                visibility: hidden;
-            }
-
-            #areaCetakBeritaAcara,
-            #areaCetakBeritaAcara * {
-                visibility: visible;
+            body > *:not(#areaCetakBeritaAcara) {
+                display: none !important;
             }
 
             #areaCetakBeritaAcara {
                 display: block !important;
-                position: absolute;
-                left: 0;
-                top: 0;
                 width: 100%;
                 color: #000;
                 font-family: "Times New Roman", Times, serif;
-                font-size: 11.5pt;
-                line-height: 1.45;
+                font-size: 11pt;
+                line-height: 1.38;
             }
 
             .ba-table {
                 width: 100%;
                 border-collapse: collapse;
-                margin: 12px 0;
-                font-size: 10.5pt;
+                margin: 8px 0;
+                font-size: 10pt;
             }
 
             .ba-table th,
             .ba-table td {
                 border: 1px solid #222;
-                padding: 6px 8px;
+                padding: 5px 8px;
                 text-align: left;
             }
 
@@ -72,6 +64,12 @@
                 background-color: #f3f4f6 !important;
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
+            }
+
+            .lampiran-table th,
+            .lampiran-table td {
+                padding: 3px 6px;
+                font-size: 9pt;
             }
 
             .page-break {
@@ -2288,6 +2286,46 @@ function tutupModalLaporanPDF() {
   document.getElementById('modalLaporanPDF').style.display = 'none';
 }
 
+function ambilJumlahSuara(c, dataResults) {
+  // 1. Cek variasi nama kolom suara langsung pada objek kandidat
+  const kandidatField = [
+    c.votes,
+    c.vote_count,
+    c.total_votes,
+    c.count,
+    c.suara,
+    c.jumlah_suara,
+    c.jumlah,
+    c.total
+  ];
+  for (const val of kandidatField) {
+    if (val !== undefined && val !== null && val !== '' && !isNaN(Number(val))) {
+      return Number(val);
+    }
+  }
+
+  // 2. Cek jika API memisahkan data suara pada properti dataResults.votes
+  if (dataResults && dataResults.votes) {
+    if (Array.isArray(dataResults.votes)) {
+      const match = dataResults.votes.find(v => (v.candidate_id || v.id) === c.id);
+      if (match) {
+        return Number(match.count || match.total || match.votes || match.suara || 0);
+      }
+    } else if (typeof dataResults.votes === 'object' && dataResults.votes[c.id] !== undefined) {
+      return Number(dataResults.votes[c.id]) || 0;
+    }
+  }
+
+  // 3. Fallback: cari properti bertipe number selain ID dan nomor urut
+  for (const [key, val] of Object.entries(c)) {
+    if (!['id', 'number', 'no_urut', 'nomor_urut', 'order'].includes(key.toLowerCase()) && typeof val === 'number') {
+      return val;
+    }
+  }
+
+  return 0;
+}
+
 async function prosesCetakPDF() {
   try {
     // 1. Ambil data hasil pemilihan dari API results
@@ -2301,12 +2339,16 @@ async function prosesCetakPDF() {
     });
     const dataAdmin = resAdmin.ok ? await resAdmin.json() : {};
 
-    // Normalisasi struktur field (menyesuaikan variasi struktur JSON API)
-    const candidates = (dataResults.candidates || dataResults.results || []).slice().sort((a, b) => (b.votes || b.vote_count || 0) - (a.votes || a.vote_count || 0));
+    // Normalisasi struktur field & urutkan dari perolehan suara terbanyak
+    const rawCandidates = dataResults.candidates || dataResults.results || [];
+    const candidates = rawCandidates
+      .map(c => ({ ...c, _suaraFinal: ambilJumlahSuara(c, dataResults) }))
+      .sort((a, b) => b._suaraFinal - a._suaraFinal);
+
     const totalDPT = dataResults.total_dpt || dataAdmin.total_dpt || 78;
     const totalHadir = dataResults.total_present || dataAdmin.total_hadir || (dataAdmin.attendance ? dataAdmin.attendance.length : 78);
     const totalTokenDiberikan = dataAdmin.tokens_distributed || totalHadir;
-    const totalSuaraSah = candidates.reduce((acc, c) => acc + Number(c.votes || c.vote_count || 0), 0);
+    const totalSuaraSah = candidates.reduce((acc, c) => acc + c._suaraFinal, 0);
     const sisaTokenTidakDipakai = Math.max(0, totalTokenDiberikan - totalSuaraSah);
     const persenPartisipasi = totalHadir > 0 ? ((totalSuaraSah / totalHadir) * 100).toFixed(1) : '0.0';
 
@@ -2322,14 +2364,14 @@ async function prosesCetakPDF() {
 
     // Baris tabel kandidat
     const rowsKandidat = candidates.map((c, idx) => {
-      const suara = Number(c.votes || c.vote_count || 0);
+      const suara = c._suaraFinal;
       const persen = totalSuaraSah > 0 ? ((suara / totalSuaraSah) * 100).toFixed(1) : '0.0';
       const noUrut = c.number || c.no_urut || (idx + 1);
       const keterangan = idx === 0 && suara > 0 ? '<strong>PERAIH SUARA TERBANYAK</strong>' : `Peringkat #${idx + 1}`;
       return `
         <tr>
           <td style="text-align:center;">${noUrut}</td>
-          <td><strong>${c.name || c.nama}</strong><br><span style="font-size:9.5pt;">${c.party || c.asal_sekolah || c.school || ''}</span></td>
+          <td><strong>${c.name || c.nama}</strong><br><span style="font-size:9pt;">${c.party || c.asal_sekolah || c.school || ''}</span></td>
           <td style="text-align:center;">${suara} suara</td>
           <td style="text-align:center;">${persen}%</td>
           <td>${keterangan}</td>
@@ -2352,15 +2394,15 @@ async function prosesCetakPDF() {
 
       htmlLampiran = `
         <div class="page-break">
-          <h3 style="text-align:center; margin-bottom:4px; text-transform:uppercase;">Lampiran Daftar Hadir Pemilih</h3>
-          <p style="text-align:center; margin-top:0; font-size:10.5pt;">Youth Conference PMR 2026 — PMI Kabupaten Purbalingga</p>
-          <table class="ba-table">
+          <h3 style="text-align:center; margin-bottom:2px; text-transform:uppercase; font-size:11.5pt;">Lampiran Daftar Hadir Pemilih</h3>
+          <p style="text-align:center; margin-top:0; margin-bottom:8px; font-size:9.5pt;">Youth Conference PMR 2026 — PMI Kabupaten Purbalingga</p>
+          <table class="ba-table lampiran-table">
             <thead>
               <tr>
-                <th style="width:40px; text-align:center;">No</th>
+                <th style="width:36px; text-align:center;">No</th>
                 <th>Nama Peserta</th>
                 <th>Asal Sekolah / Unit PMR</th>
-                <th style="width:140px; text-align:center;">Status</th>
+                <th style="width:130px; text-align:center;">Status</th>
               </tr>
             </thead>
             <tbody>${rowsHadir}</tbody>
@@ -2371,24 +2413,24 @@ async function prosesCetakPDF() {
 
     // Susun keseluruhan HTML Berita Acara
     document.getElementById('areaCetakBeritaAcara').innerHTML = `
-      <div style="text-align:center; border-bottom:3px double #000; padding-bottom:10px; margin-bottom:16px;">
-        <div style="font-size:13pt; font-weight:bold; letter-spacing:0.5px;">PALANG MERAH INDONESIA KABUPATEN PURBALINGGA</div>
-        <div style="font-size:12pt; font-weight:bold;">PANITIA YOUTH CONFERENCE PMR TAHUN 2026</div>
-        <div style="font-size:9.5pt; margin-top:2px;">Sistem Pemungutan Suara Elektronik (E-Voting) Resmi</div>
+      <div style="text-align:center; border-bottom:3px double #000; padding-bottom:8px; margin-bottom:12px;">
+        <div style="font-size:12.5pt; font-weight:bold; letter-spacing:0.5px;">PALANG MERAH INDONESIA KABUPATEN PURBALINGGA</div>
+        <div style="font-size:11.5pt; font-weight:bold;">PANITIA YOUTH CONFERENCE PMR TAHUN 2026</div>
+        <div style="font-size:9pt; margin-top:2px;">Sistem Pemungutan Suara Elektronik (E-Voting) Resmi</div>
       </div>
 
-      <div style="text-align:center; margin-bottom:16px;">
-        <div style="font-size:12pt; font-weight:bold; text-decoration:underline;">BERITA ACARA PEMUNGUTAN DAN PENGHITUNGAN SUARA</div>
-        <div style="font-size:10.5pt;">Nomor: ${nomorBA}</div>
+      <div style="text-align:center; margin-bottom:12px;">
+        <div style="font-size:11.5pt; font-weight:bold; text-decoration:underline;">BERITA ACARA PEMUNGUTAN DAN PENGHITUNGAN SUARA</div>
+        <div style="font-size:10pt;">Nomor: ${nomorBA}</div>
       </div>
 
-      <p style="text-align:justify; margin-bottom:12px;">
+      <p style="text-align:justify; margin-bottom:8px;">
         Pada hari ini, bertempat di <strong>${tempatTanggal}</strong>, telah dilaksanakan pemungutan dan penghitungan suara secara elektronik (E-Voting) dalam rangkaian kegiatan <strong>Youth Conference PMR 2026 PMI Kabupaten Purbalingga</strong> dengan rincian data partisipasi pemilih sebagai berikut:
       </p>
 
       <table class="ba-table">
         <tbody>
-          <tr><td style="width:65%;">Jumlah Daftar Pemilih Tetap (DPT)</td><td><strong>${totalDPT} Peserta</strong></td></tr>
+          <tr><td style="width:62%;">Jumlah Daftar Pemilih Tetap (DPT)</td><td><strong>${totalDPT} Peserta</strong></td></tr>
           <tr><td>Jumlah Pemilih Hadir & Terverifikasi</td><td><strong>${totalHadir} Peserta</strong></td></tr>
           <tr><td>Jumlah Token Hak Suara Terdistribusi</td><td><strong>${totalTokenDiberikan} Token</strong></td></tr>
           <tr><td>Jumlah Suara Sah Masuk ke Sistem</td><td><strong>${totalSuaraSah} Suara (${persenPartisipasi}% dari peserta hadir)</strong></td></tr>
@@ -2396,28 +2438,28 @@ async function prosesCetakPDF() {
         </tbody>
       </table>
 
-      <p style="margin:14px 0 6px; font-weight:bold;">Rekapitulasi Perolehan Suara Kandidat:</p>
+      <p style="margin:10px 0 4px; font-weight:bold;">Rekapitulasi Perolehan Suara Kandidat:</p>
       <table class="ba-table">
         <thead>
           <tr>
-            <th style="width:55px; text-align:center;">No. Urut</th>
+            <th style="width:48px; text-align:center;">No. Urut</th>
             <th>Nama Kandidat & Identitas</th>
-            <th style="width:105px; text-align:center;">Perolehan</th>
-            <th style="width:85px; text-align:center;">Persentase</th>
-            <th style="width:165px;">Keterangan</th>
+            <th style="width:85px; text-align:center;">Perolehan</th>
+            <th style="width:75px; text-align:center;">Persentase</th>
+            <th style="width:155px;">Keterangan</th>
           </tr>
         </thead>
         <tbody>${rowsKandidat}</tbody>
       </table>
 
-      <p style="text-align:justify; margin-top:12px;">
+      <p style="text-align:justify; margin-top:8px;">
         Demikian Berita Acara ini dibuat dengan sebenar-benarnya berdasarkan hasil rekapitulasi sistem E-Voting untuk dipergunakan sebagaimana mestinya.
       </p>
 
-      <table style="width:100%; margin-top:24px; text-align:center; font-size:10.5pt; border-collapse:collapse;">
+      <table style="width:100%; margin-top:16px; text-align:center; font-size:10pt; border-collapse:collapse;">
         <tr>
-          <td style="width:50%; padding-bottom:55px;">Mengetahui,<br>Perwakilan PMI Kab. Purbalingga</td>
-          <td style="width:50%; padding-bottom:55px;">Ketua Panitia Pelaksana,<br>Youth Conference PMR 2026</td>
+          <td style="width:50%; padding-bottom:44px;">Mengetahui,<br>Perwakilan PMI Kab. Purbalingga</td>
+          <td style="width:50%; padding-bottom:44px;">Ketua Panitia Pelaksana,<br>Youth Conference PMR 2026</td>
         </tr>
         <tr>
           <td><strong>(${pembinaPMI})</strong></td>
@@ -2425,13 +2467,13 @@ async function prosesCetakPDF() {
         </tr>
       </table>
 
-      <div style="margin-top:24px; text-align:center; font-size:10.5pt;">
-        <div style="margin-bottom:8px; font-weight:bold;">Saksi-Saksi Kandidat:</div>
+      <div style="margin-top:14px; text-align:center; font-size:10pt;">
+        <div style="margin-bottom:6px; font-weight:bold;">Saksi-Saksi Kandidat:</div>
         <table style="width:100%; text-align:center; border-collapse:collapse;">
           <tr>
-            <td style="width:33.3%; padding-bottom:48px;">Saksi No. Urut 1</td>
-            <td style="width:33.3%; padding-bottom:48px;">Saksi No. Urut 2</td>
-            <td style="width:33.3%; padding-bottom:48px;">Saksi No. Urut 3</td>
+            <td style="width:33.3%; padding-bottom:40px;">Saksi No. Urut 1</td>
+            <td style="width:33.3%; padding-bottom:40px;">Saksi No. Urut 2</td>
+            <td style="width:33.3%; padding-bottom:40px;">Saksi No. Urut 3</td>
           </tr>
           <tr>
             <td><strong>(${saksi1})</strong></td>
@@ -2449,7 +2491,7 @@ async function prosesCetakPDF() {
   } catch (err) {
     alert('Gagal memuat data laporan: ' + err.message);
   }
-} 
+}
 </script>   
 <!-- Modal Input Data Berita Acara -->
 <div id="modalLaporanPDF" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px;">
