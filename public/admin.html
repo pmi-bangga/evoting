@@ -22,61 +22,63 @@
             }
         }
     </script>
-    #areaCetakBeritaAcara {
-  display: none;
-}
+    <style>
+        #areaCetakBeritaAcara {
+            display: none;
+        }
 
-@media print {
-  @page {
-    size: A4 portrait;
-    margin: 15mm 18mm;
-  }
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 15mm 18mm;
+            }
 
-  body * {
-    visibility: hidden;
-  }
+            body * {
+                visibility: hidden;
+            }
 
-  #areaCetakBeritaAcara,
-  #areaCetakBeritaAcara * {
-    visibility: visible;
-  }
+            #areaCetakBeritaAcara,
+            #areaCetakBeritaAcara * {
+                visibility: visible;
+            }
 
-  #areaCetakBeritaAcara {
-    display: block !important;
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    color: #000;
-    font-family: "Times New Roman", Times, serif;
-    font-size: 11.5pt;
-    line-height: 1.45;
-  }
+            #areaCetakBeritaAcara {
+                display: block !important;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                color: #000;
+                font-family: "Times New Roman", Times, serif;
+                font-size: 11.5pt;
+                line-height: 1.45;
+            }
 
-  .ba-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 12px 0;
-    font-size: 10.5pt;
-  }
+            .ba-table {
+                width: 100%;
+                border-collapse: collapse;
+                margin: 12px 0;
+                font-size: 10.5pt;
+            }
 
-  .ba-table th,
-  .ba-table td {
-    border: 1px solid #222;
-    padding: 6px 8px;
-    text-align: left;
-  }
+            .ba-table th,
+            .ba-table td {
+                border: 1px solid #222;
+                padding: 6px 8px;
+                text-align: left;
+            }
 
-  .ba-table th {
-    background-color: #f3f4f6 !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
+            .ba-table th {
+                background-color: #f3f4f6 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
 
-  .page-break {
-    page-break-before: always;
-  }
-}
+            .page-break {
+                page-break-before: always;
+            }
+        }
+    </style>
 </head>
 
 <body class="bg-[#F8F9FA] min-h-screen text-gray-800 font-sans antialiased">
