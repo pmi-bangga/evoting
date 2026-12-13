@@ -22,6 +22,61 @@
             }
         }
     </script>
+    #areaCetakBeritaAcara {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 15mm 18mm;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #areaCetakBeritaAcara,
+  #areaCetakBeritaAcara * {
+    visibility: visible;
+  }
+
+  #areaCetakBeritaAcara {
+    display: block !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    color: #000;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 11.5pt;
+    line-height: 1.45;
+  }
+
+  .ba-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 10.5pt;
+  }
+
+  .ba-table th,
+  .ba-table td {
+    border: 1px solid #222;
+    padding: 6px 8px;
+    text-align: left;
+  }
+
+  .ba-table th {
+    background-color: #f3f4f6 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .page-break {
+    page-break-before: always;
+  }
+}
 </head>
 
 <body class="bg-[#F8F9FA] min-h-screen text-gray-800 font-sans antialiased">
@@ -121,6 +176,10 @@
                             class="bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition">
                             Unduh CSV Hadir
                         </button>
+                        <button type="button" onclick="bukaModalLaporanPDF()" 
+  style="background:#b91c1c; color:#fff; border:none; padding:8px 14px; border-radius:8px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+  📄 Laporan PDF / Berita Acara
+</button>
                         <button type="button" onclick="resetAllPresensi()"
                             class="bg-pmi-soft hover:bg-red-100 text-pmi-red border border-pmi-border text-xs font-bold px-3.5 py-2.5 rounded-xl transition">
                             Reset Presensi
@@ -2216,7 +2275,234 @@
       alert("Gagal mereset suara.");
     }
   }
+   const API_RESULTS_URL = '/api/results'; // Sesuaikan dengan endpoint publik hasil suara
+const API_ADMIN_URL = '/api/admin';     // Sesuaikan dengan endpoint data admin
+
+function bukaModalLaporanPDF() {
+  document.getElementById('modalLaporanPDF').style.display = 'flex';
+}
+
+function tutupModalLaporanPDF() {
+  document.getElementById('modalLaporanPDF').style.display = 'none';
+}
+
+async function prosesCetakPDF() {
+  try {
+    // 1. Ambil data hasil pemilihan dari API results
+    const resResults = await fetch(API_RESULTS_URL);
+    const dataResults = await resResults.json();
+
+    // 2. Ambil data kehadiran dari API admin (menggunakan password/token tersimpan jika ada)
+    const adminPass = localStorage.getItem('admin_password') || sessionStorage.getItem('admin_password') || '';
+    const resAdmin = await fetch(API_ADMIN_URL, {
+      headers: adminPass ? { 'Authorization': `Bearer ${adminPass}`, 'x-admin-password': adminPass } : {}
+    });
+    const dataAdmin = resAdmin.ok ? await resAdmin.json() : {};
+
+    // Normalisasi struktur field (menyesuaikan variasi struktur JSON API)
+    const candidates = (dataResults.candidates || dataResults.results || []).slice().sort((a, b) => (b.votes || b.vote_count || 0) - (a.votes || a.vote_count || 0));
+    const totalDPT = dataResults.total_dpt || dataAdmin.total_dpt || 78;
+    const totalHadir = dataResults.total_present || dataAdmin.total_hadir || (dataAdmin.attendance ? dataAdmin.attendance.length : 78);
+    const totalTokenDiberikan = dataAdmin.tokens_distributed || totalHadir;
+    const totalSuaraSah = candidates.reduce((acc, c) => acc + Number(c.votes || c.vote_count || 0), 0);
+    const sisaTokenTidakDipakai = Math.max(0, totalTokenDiberikan - totalSuaraSah);
+    const persenPartisipasi = totalHadir > 0 ? ((totalSuaraSah / totalHadir) * 100).toFixed(1) : '0.0';
+
+    // Ambil nilai input form Berita Acara
+    const nomorBA = document.getElementById('baNomor').value || '-';
+    const tempatTanggal = document.getElementById('baTempatTanggal').value || '-';
+    const ketuaPanitia = document.getElementById('baKetuaPanitia').value || '________________________';
+    const pembinaPMI = document.getElementById('baPembinaPMI').value || '________________________';
+    const saksi1 = document.getElementById('baSaksi1').value || '________________';
+    const saksi2 = document.getElementById('baSaksi2').value || '________________';
+    const saksi3 = document.getElementById('baSaksi3').value || '________________';
+    const sertakanHadir = document.getElementById('baSertakanHadir').checked;
+
+    // Baris tabel kandidat
+    const rowsKandidat = candidates.map((c, idx) => {
+      const suara = Number(c.votes || c.vote_count || 0);
+      const persen = totalSuaraSah > 0 ? ((suara / totalSuaraSah) * 100).toFixed(1) : '0.0';
+      const noUrut = c.number || c.no_urut || (idx + 1);
+      const keterangan = idx === 0 && suara > 0 ? '<strong>PERAIH SUARA TERBANYAK</strong>' : `Peringkat #${idx + 1}`;
+      return `
+        <tr>
+          <td style="text-align:center;">${noUrut}</td>
+          <td><strong>${c.name || c.nama}</strong><br><span style="font-size:9.5pt;">${c.party || c.asal_sekolah || c.school || ''}</span></td>
+          <td style="text-align:center;">${suara} suara</td>
+          <td style="text-align:center;">${persen}%</td>
+          <td>${keterangan}</td>
+        </tr>
+      `;
+    }).join('');
+
+    // Lampiran daftar hadir (opsional)
+    const daftarHadir = dataAdmin.attendance || dataAdmin.voters || [];
+    let htmlLampiran = '';
+    if (sertakanHadir && daftarHadir.length > 0) {
+      const rowsHadir = daftarHadir.map((p, i) => `
+        <tr>
+          <td style="text-align:center;">${i + 1}</td>
+          <td>${p.name || p.nama || '-'}</td>
+          <td>${p.school || p.sekolah || '-'}</td>
+          <td style="text-align:center;">${p.has_token || p.token_given ? 'Sudah Dapat Token' : 'Hadir'}</td>
+        </tr>
+      `).join('');
+
+      htmlLampiran = `
+        <div class="page-break">
+          <h3 style="text-align:center; margin-bottom:4px; text-transform:uppercase;">Lampiran Daftar Hadir Pemilih</h3>
+          <p style="text-align:center; margin-top:0; font-size:10.5pt;">Youth Conference PMR 2026 — PMI Kabupaten Purbalingga</p>
+          <table class="ba-table">
+            <thead>
+              <tr>
+                <th style="width:40px; text-align:center;">No</th>
+                <th>Nama Peserta</th>
+                <th>Asal Sekolah / Unit PMR</th>
+                <th style="width:140px; text-align:center;">Status</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHadir}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    // Susun keseluruhan HTML Berita Acara
+    document.getElementById('areaCetakBeritaAcara').innerHTML = `
+      <div style="text-align:center; border-bottom:3px double #000; padding-bottom:10px; margin-bottom:16px;">
+        <div style="font-size:13pt; font-weight:bold; letter-spacing:0.5px;">PALANG MERAH INDONESIA KABUPATEN PURBALINGGA</div>
+        <div style="font-size:12pt; font-weight:bold;">PANITIA YOUTH CONFERENCE PMR TAHUN 2026</div>
+        <div style="font-size:9.5pt; margin-top:2px;">Sistem Pemungutan Suara Elektronik (E-Voting) Resmi</div>
+      </div>
+
+      <div style="text-align:center; margin-bottom:16px;">
+        <div style="font-size:12pt; font-weight:bold; text-decoration:underline;">BERITA ACARA PEMUNGUTAN DAN PENGHITUNGAN SUARA</div>
+        <div style="font-size:10.5pt;">Nomor: ${nomorBA}</div>
+      </div>
+
+      <p style="text-align:justify; margin-bottom:12px;">
+        Pada hari ini, bertempat di <strong>${tempatTanggal}</strong>, telah dilaksanakan pemungutan dan penghitungan suara secara elektronik (E-Voting) dalam rangkaian kegiatan <strong>Youth Conference PMR 2026 PMI Kabupaten Purbalingga</strong> dengan rincian data partisipasi pemilih sebagai berikut:
+      </p>
+
+      <table class="ba-table">
+        <tbody>
+          <tr><td style="width:65%;">Jumlah Daftar Pemilih Tetap (DPT)</td><td><strong>${totalDPT} Peserta</strong></td></tr>
+          <tr><td>Jumlah Pemilih Hadir & Terverifikasi</td><td><strong>${totalHadir} Peserta</strong></td></tr>
+          <tr><td>Jumlah Token Hak Suara Terdistribusi</td><td><strong>${totalTokenDiberikan} Token</strong></td></tr>
+          <tr><td>Jumlah Suara Sah Masuk ke Sistem</td><td><strong>${totalSuaraSah} Suara (${persenPartisipasi}% dari peserta hadir)</strong></td></tr>
+          <tr><td>Sisa Token Tidak Digunakan / Tidak Memilih</td><td><strong>${sisaTokenTidakDipakai} Token</strong></td></tr>
+        </tbody>
+      </table>
+
+      <p style="margin:14px 0 6px; font-weight:bold;">Rekapitulasi Perolehan Suara Kandidat:</p>
+      <table class="ba-table">
+        <thead>
+          <tr>
+            <th style="width:55px; text-align:center;">No. Urut</th>
+            <th>Nama Kandidat & Identitas</th>
+            <th style="width:105px; text-align:center;">Perolehan</th>
+            <th style="width:85px; text-align:center;">Persentase</th>
+            <th style="width:165px;">Keterangan</th>
+          </tr>
+        </thead>
+        <tbody>${rowsKandidat}</tbody>
+      </table>
+
+      <p style="text-align:justify; margin-top:12px;">
+        Demikian Berita Acara ini dibuat dengan sebenar-benarnya berdasarkan hasil rekapitulasi sistem E-Voting untuk dipergunakan sebagaimana mestinya.
+      </p>
+
+      <table style="width:100%; margin-top:24px; text-align:center; font-size:10.5pt; border-collapse:collapse;">
+        <tr>
+          <td style="width:50%; padding-bottom:55px;">Mengetahui,<br>Perwakilan PMI Kab. Purbalingga</td>
+          <td style="width:50%; padding-bottom:55px;">Ketua Panitia Pelaksana,<br>Youth Conference PMR 2026</td>
+        </tr>
+        <tr>
+          <td><strong>(${pembinaPMI})</strong></td>
+          <td><strong>(${ketuaPanitia})</strong></td>
+        </tr>
+      </table>
+
+      <div style="margin-top:24px; text-align:center; font-size:10.5pt;">
+        <div style="margin-bottom:8px; font-weight:bold;">Saksi-Saksi Kandidat:</div>
+        <table style="width:100%; text-align:center; border-collapse:collapse;">
+          <tr>
+            <td style="width:33.3%; padding-bottom:48px;">Saksi No. Urut 1</td>
+            <td style="width:33.3%; padding-bottom:48px;">Saksi No. Urut 2</td>
+            <td style="width:33.3%; padding-bottom:48px;">Saksi No. Urut 3</td>
+          </tr>
+          <tr>
+            <td><strong>(${saksi1})</strong></td>
+            <td><strong>(${saksi2})</strong></td>
+            <td><strong>(${saksi3})</strong></td>
+          </tr>
+        </table>
+      </div>
+
+      ${htmlLampiran}
+    `;
+
+    tutupModalLaporanPDF();
+    setTimeout(() => window.print(), 250);
+  } catch (err) {
+    alert('Gagal memuat data laporan: ' + err.message);
+  }
+} 
 </script>   
+<!-- Modal Input Data Berita Acara -->
+<div id="modalLaporanPDF" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#fff; border-radius:12px; max-width:520px; width:100%; padding:24px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.2); max-height:90vh; overflow-y:auto;">
+    <h3 style="margin:0 0 4px; font-size:18px; color:#111827;">Cetak Laporan & Berita Acara (PDF)</h3>
+    <p style="margin:0 0 16px; font-size:13px; color:#6b7280;">Lengkapi detail pengesahan sebelum menyimpan dokumen sebagai PDF.</p>
+
+    <div style="display:grid; gap:12px; font-size:13px;">
+      <div>
+        <label style="display:block; font-weight:600; margin-bottom:4px;">Nomor Berita Acara</label>
+        <input id="baNomor" type="text" value="001/BA-EVOTING/PMR-PBG/XII/2026" style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px;">
+      </div>
+      <div>
+        <label style="display:block; font-weight:600; margin-bottom:4px;">Tempat & Tanggal Pelaksanaan</label>
+        <input id="baTempatTanggal" type="text" value="Purbalingga, 13 Desember 2026" style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px;">
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div>
+          <label style="display:block; font-weight:600; margin-bottom:4px;">Nama Ketua Panitia</label>
+          <input id="baKetuaPanitia" type="text" placeholder="Nama lengkap ketua" style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px;">
+        </div>
+        <div>
+          <label style="display:block; font-weight:600; margin-bottom:4px;">Perwakilan PMI Kab. Purbalingga</label>
+          <input id="baPembinaPMI" type="text" placeholder="Nama pembina / pengurus" style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px;">
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+        <div>
+          <label style="display:block; font-weight:600; margin-bottom:4px;">Saksi Paslon #1</label>
+          <input id="baSaksi1" type="text" placeholder="Nama saksi 1" style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px;">
+        </div>
+        <div>
+          <label style="display:block; font-weight:600; margin-bottom:4px;">Saksi Paslon #2</label>
+          <input id="baSaksi2" type="text" placeholder="Nama saksi 2" style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px;">
+        </div>
+        <div>
+          <label style="display:block; font-weight:600; margin-bottom:4px;">Saksi Paslon #3</label>
+          <input id="baSaksi3" type="text" placeholder="Nama saksi 3" style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px;">
+        </div>
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; margin-top:4px; cursor:pointer;">
+        <input id="baSertakanHadir" type="checkbox" checked>
+        <span>Sertakan lampiran tabel daftar hadir peserta di halaman berikutnya</span>
+      </label>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px; border-top:1px solid #e5e7eb; padding-top:14px;">
+      <button type="button" onclick="tutupModalLaporanPDF()" style="padding:8px 14px; border:1px solid #d1d5db; background:#fff; border-radius:8px; cursor:pointer;">Batal</button>
+      <button type="button" onclick="prosesCetakPDF()" style="padding:8px 16px; border:none; background:#b91c1c; color:#fff; font-weight:600; border-radius:8px; cursor:pointer;">Cetak / Simpan PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dokumen Khusus Print / PDF (Tersembunyi di layar normal) -->
+<div id="areaCetakBeritaAcara"></div>    
 </body>
 
 </html>
