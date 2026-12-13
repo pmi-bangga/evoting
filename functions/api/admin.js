@@ -47,11 +47,11 @@ export async function onRequestGet({ request, env }) {
       ).all();
     } else if (search) {
       tokensQuery = await env.DB.prepare(
-        "SELECT token, is_used, used_at FROM tokens WHERE token LIKE ? LIMIT 50"
+        "SELECT token, is_used, used_at FROM tokens WHERE token LIKE ? LIMIT 100"
       ).bind(`%${search}%`).all();
     } else {
       tokensQuery = await env.DB.prepare(
-        "SELECT token, is_used, used_at FROM tokens ORDER BY is_used DESC, used_at DESC LIMIT 50"
+        "SELECT token, is_used, used_at FROM tokens ORDER BY is_used DESC, used_at DESC LIMIT 100"
       ).all();
     }
 
