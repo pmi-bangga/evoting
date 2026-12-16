@@ -81,12 +81,14 @@
 
 <body class="bg-[#F8F9FA] min-h-screen text-gray-800 font-sans antialiased">
     <div class="bg-pmi-red h-1.5 w-full"></div>
-    <header class="bg-white border-b border-gray-200 py-2.5 px-3.5 sm:px-6 shadow-xs sticky top-0 z-20">
-        <div class="max-w-5xl mx-auto flex items-center justify-between gap-2.5">
-            <div class="flex items-center gap-2.5 sm:gap-4 min-w-0">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 shadow-xs sticky top-0 z-20">
+        <div class="max-w-5xl mx-auto py-2.5 px-3.5 sm:px-6 flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-3 sm:gap-4 min-w-0">
                 <img src="/img/logo-pmi.png" alt="Palang Merah Indonesia"
-                    class="h-8 sm:h-11 w-auto object-contain shrink-0" />
-                <div class="border-l border-gray-200 pl-2.5 sm:pl-4">
+                    class="h-10 sm:h-12 w-auto object-contain shrink-0" />
+                <div class="border-l border-gray-200 pl-3 sm:pl-4">
                     <span
                         class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-pmi-red block leading-none">
                         Panitia IT • PMI Purbalingga
@@ -98,6 +100,10 @@
                 </div>
             </div>
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button type="button" id="headerPdfBtn" onclick="bukaModalLaporanPDF()"
+                    class="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold bg-pmi-soft hover:bg-red-100 text-pmi-red px-3 py-2 rounded-lg border border-pmi-border transition">
+                    📄 Berita Acara
+                </button>
                 <a href="/" target="_blank"
                     class="hidden md:inline-flex text-xs font-semibold bg-gray-50 hover:bg-gray-100 text-gray-700 px-3 py-2 rounded-lg border border-gray-200">
                     Bilik Suara ↗
@@ -107,18 +113,46 @@
                     Live Count ↗
                 </a>
                 <button id="logoutBtn" onclick="logout()"
-                    class="hidden text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-gray-200">
+                    class="hidden text-xs font-semibold bg-gray-900 hover:bg-gray-800 text-white px-3 py-2 rounded-lg">
                     Keluar
                 </button>
             </div>
         </div>
+
+        <!-- Bar Navigasi Tab (Tampil Setelah Login) -->
+        <nav id="adminTabNav" class="hidden border-t border-gray-100 bg-white">
+            <div class="max-w-5xl mx-auto px-3.5 sm:px-6 flex gap-1 overflow-x-auto">
+                <button type="button" data-tab="kontrol" onclick="switchAdminTab('kontrol')"
+                    class="admin-tab-btn px-4 py-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-pmi-red text-pmi-red whitespace-nowrap transition">
+                    1. Kontrol &amp; Sesi
+                </button>
+                <button type="button" data-tab="presensi" onclick="switchAdminTab('presensi')"
+                    class="admin-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-800 whitespace-nowrap transition">
+                    2. Presensi &amp; DPT
+                </button>
+                <button type="button" data-tab="kandidat" onclick="switchAdminTab('kandidat')"
+                    class="admin-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-800 whitespace-nowrap transition">
+                    3. Kandidat
+                </button>
+                <button type="button" data-tab="token" onclick="switchAdminTab('token')"
+                    class="admin-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-800 whitespace-nowrap transition">
+                    4. Token &amp; Cetak BT
+                </button>
+            </div>
+        </nav>
     </header>
 
     <main class="max-w-5xl mx-auto p-4 sm:p-6 mt-2 sm:mt-4 pb-12">
+        <!-- Login View -->
         <div id="loginSection"
             class="max-w-md mx-auto bg-white p-6 sm:p-7 rounded-2xl shadow-xs border border-gray-200 mt-4">
-            <h2 class="text-base font-extrabold text-gray-900 mb-1">Autentikasi Panitia</h2>
-            <p class="text-xs text-gray-500 mb-4">Masukkan password admin yang diatur pada Cloudflare Pages.</p>
+            <div class="flex items-center gap-3.5 mb-5">
+                <img src="/img/logo-pmi.png" alt="Logo PMI" class="h-14 w-auto object-contain shrink-0" />
+                <div>
+                    <h2 class="text-base font-extrabold text-gray-900">Autentikasi Panitia</h2>
+                    <p class="text-xs text-gray-500 mt-0.5">Masukkan password admin Cloudflare Pages.</p>
+                </div>
+            </div>
             <form id="loginForm" class="space-y-4">
                 <input type="password" id="passwordInput" placeholder="Password Admin" required
                     class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pmi-red" />
@@ -130,331 +164,503 @@
             </form>
         </div>
 
-        <div id="dashboardSection" class="hidden space-y-5 sm:space-y-6">
-            <!-- Status Bilik Suara (Tombol Toggle Tunggal) -->
-            <div
-                class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <p class="text-xs text-gray-500 uppercase font-bold tracking-wider">Status Bilik Suara Saat Ini</p>
-                    <div class="flex flex-wrap items-center gap-2 mt-1.5">
-                        <span id="statusBadge" class="px-3 py-1 rounded-full text-xs font-extrabold">MEMUAT...</span>
-                        <span id="statsText" class="text-xs sm:text-sm font-medium text-gray-600"></span>
-                    </div>
-                </div>
-                <div class="flex">
-                    <button type="button" id="toggleSessionBtn" onclick="handleToggleSessionClick()"
-                        class="w-full sm:w-auto bg-gray-800 hover:bg-gray-900 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition text-center flex items-center justify-center gap-1.5 disabled:opacity-50">
-                        Memuat...
-                    </button>
-                </div>
-            </div>
+        <!-- Dashboard Section (Dengan 4 Tab) -->
+        <div id="dashboardSection" class="hidden">
 
-            <!-- Presensi Peserta & Upload CSV Daftar Sekolah -->
-            <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="text-base font-extrabold text-gray-900">Data Presensi & Master Sekolah</h2>
-                            <span id="presensiCountBadge"
-                                class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold px-2.5 py-0.5 rounded-full">
-                                0 Hadir
-                            </span>
-                        </div>
-                        <p class="text-xs text-gray-500 mt-0.5">
-                            Klik <span class="font-bold text-blue-700">🔵 BT</span> atau <span class="font-bold text-gray-800">🖨️</span> di baris peserta untuk langsung mencetak 1 token & menandai sudah dapat.
-                        </p>
-                    </div>
-
-                    <div class="flex flex-wrap gap-2">
-                        <label
-                            class="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition inline-flex items-center gap-1.5">
-                            <span id="uploadCsvBtnText">📂 Upload CSV Sekolah</span>
-                            <input type="file" id="schoolCsvInput" accept=".csv,.txt,text/csv,application/vnd.ms-excel"
-                                class="hidden" onclick="this.value=null" onchange="handleSchoolCsvUpload(event)" />
-                        </label>
-                        <button type="button" onclick="downloadPresensiCSV()"
-                            class="bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition">
-                            Unduh CSV Hadir
-                        </button>
-                        <button type="button" onclick="bukaModalLaporanPDF()" 
-  style="background:#b91c1c; color:#fff; border:none; padding:8px 14px; border-radius:8px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-  📄 Laporan PDF / Berita Acara
-</button>
-                        <button type="button" onclick="resetAllPresensi()"
-                            class="bg-pmi-soft hover:bg-red-100 text-pmi-red border border-pmi-border text-xs font-bold px-3.5 py-2.5 rounded-xl transition">
-                            Reset Presensi
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Form Tambah Sekolah Satuan -->
-                <form id="addSchoolForm" onsubmit="handleAddSingleSchool(event)"
-                    class="flex flex-col sm:flex-row sm:items-center gap-2 bg-blue-50/60 p-3 rounded-xl border border-blue-200">
-                    <div class="flex-1">
-                        <label for="newSchoolNameInput" class="sr-only">Tambah Nama Sekolah Baru</label>
-                        <input type="text" id="newSchoolNameInput"
-                            placeholder="Tambah sekolah satuan jika belum terdaftar (contoh: SMA NEGERI 1 BOBOTSARI)..."
-                            required minlength="3"
-                            class="w-full border border-blue-200 rounded-lg px-3 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
-                    </div>
-                    <button type="submit" id="addSchoolBtn"
-                        class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-lg transition shrink-0">
-                        + Tambah Sekolah
-                    </button>
-                </form>
-
+            <!-- ==================== TAB 1: KONTROL & SESI ==================== -->
+            <div id="panel-tab-kontrol" class="admin-tab-panel space-y-5 sm:space-y-6">
+                <!-- Status Bilik Suara (Tombol Toggle Tunggal) -->
                 <div
-                    class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
-                    <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-gray-600">
-                        <span id="schoolMasterInfo">Master Sekolah: 0 sekolah terdaftar</span>
-                        <span class="text-gray-300">•</span>
-                        <span id="unprintedTokenStockInfo" class="text-blue-700 font-bold">Stok Token Siap Cetak: -</span>
+                    class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <p class="text-xs text-gray-500 uppercase font-bold tracking-wider">Status Bilik Suara Saat Ini</p>
+                        <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                            <span id="statusBadge" class="px-3 py-1 rounded-full text-xs font-extrabold">MEMUAT...</span>
+                            <span id="statsText" class="text-xs sm:text-sm font-medium text-gray-600"></span>
+                        </div>
                     </div>
-                    <div class="flex gap-2">
-                        <input type="text" id="presensiSearchInput" placeholder="Cari nama / sekolah / HP..."
-                            onkeyup="loadPresensiAdmin()"
-                            class="w-full sm:w-60 border border-gray-300 rounded-lg px-3 py-1.5 text-xs bg-white" />
-                        <button type="button" onclick="loadPresensiAdmin()"
-                            class="bg-white hover:bg-gray-100 border border-gray-300 px-3 py-1.5 rounded-lg text-xs font-semibold">
-                            Refresh
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="bukaModalLaporanPDF()"
+                            class="sm:hidden w-full bg-pmi-soft hover:bg-red-100 text-pmi-red border border-pmi-border text-xs font-bold px-4 py-2.5 rounded-xl transition text-center">
+                            📄 Laporan PDF / Berita Acara
+                        </button>
+                        <button type="button" id="toggleSessionBtn" onclick="handleToggleSessionClick()"
+                            class="w-full sm:w-auto bg-gray-800 hover:bg-gray-900 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition text-center flex items-center justify-center gap-1.5 disabled:opacity-50">
+                            Memuat...
                         </button>
                     </div>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                        <thead>
-                            <tr class="border-b border-gray-200 bg-gray-50 text-[11px] text-gray-600 uppercase">
-                                <th class="py-2.5 px-3">Nama & JK</th>
-                                <th class="py-2.5 px-3">Sekolah</th>
-                                <th class="py-2.5 px-3">Status Token</th>
-                                <th class="py-2.5 px-3 hidden lg:table-cell">TTL & HP</th>
-                                <th class="py-2.5 px-3 text-right">Cetak Token & Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody id="presensiTableBody" class="divide-y divide-gray-100">
-                            <tr>
-                                <td colspan="5" class="py-5 text-center text-xs text-gray-400">Memuat data presensi...
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <!-- Kontrol Tahap Presensi, Simulasi & Reset -->
+                <div id="presensiStagePanel" class="bg-white border-2 border-emerald-200 rounded-2xl p-4 sm:p-6 shadow-xs space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 block">
+                                Kontrol Tahap Presensi &amp; Putaran Voting
+                            </span>
+                            <p id="stageStatusInfo" class="text-xs text-gray-600 font-semibold mt-1">
+                                Memeriksa tahap aktif...
+                            </p>
+                        </div>
+                        <button type="button" onclick="cekTahapPresensi()"
+                            class="self-start sm:self-auto bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold px-3 py-1.5 rounded-lg border border-gray-200">
+                            Refresh Status
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-gray-100">
+                        <button type="button" onclick="ubahTahapPresensi('dpt')"
+                            class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center">
+                            1. Aktifkan Pendataan DPT
+                        </button>
+                        <button type="button" onclick="ubahTahapPresensi('kehadiran')"
+                            class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center">
+                            2. Aktifkan Centang Kehadiran
+                        </button>
+                        <button type="button" onclick="ubahTahapPresensi('voting_ulang')"
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center">
+                            3. E-Voting Ulang (QR Vote)
+                        </button>
+                    </div>
+
+                    <div class="pt-3 border-t border-gray-100">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">Zona Reset &amp; Simulasi</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="resetSimulasiSaja()"
+                                class="bg-amber-400 hover:bg-amber-500 text-gray-950 text-xs font-bold px-3.5 py-2 rounded-xl transition">
+                                🧹 Reset Suara Demo (Simpan DPT)
+                            </button>
+                            <button type="button" onclick="resetSuaraPertahankanToken()"
+                                class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
+                                🔄 Reset Suara (Token Lama Aktif Lagi)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pelacak Selisih DPT vs Kehadiran vs Pengambilan Token -->
+                <div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-6 shadow-xs space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-gray-900">
+                                Pelacak Peserta DPT (Cek Selisih Kehadiran &amp; Token)
+                            </h3>
+                            <p id="gapSummaryText" class="text-xs text-gray-500 font-medium mt-0.5">
+                                Memuat rincian DPT...
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <input type="text" id="dptTrackerSearch" oninput="renderDptTrackerTable()"
+                                placeholder="🔍 Cari nama / sekolah..."
+                                class="px-3 py-1.5 rounded-xl border border-gray-300 text-xs font-semibold" />
+                            <select id="dptTrackerFilter" onchange="renderDptTrackerTable()"
+                                class="px-3 py-1.5 rounded-xl border border-gray-300 text-xs font-bold bg-white">
+                                <option value="all">Semua DPT</option>
+                                <option value="not_present">Belum Hadir (Tahap 2)</option>
+                                <option value="no_token">Hadir tapi Belum Ambil Token</option>
+                                <option value="done">Sudah Hadir &amp; Ambil Token</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto max-h-80 overflow-y-auto border border-gray-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead
+                                class="bg-gray-50 sticky top-0 border-b border-gray-200 text-gray-600 uppercase text-[10px] font-extrabold">
+                                <tr>
+                                    <th class="py-2.5 px-3">No</th>
+                                    <th class="py-2.5 px-3">Nama Peserta</th>
+                                    <th class="py-2.5 px-3">Asal Sekolah</th>
+                                    <th class="py-2.5 px-3">Kehadiran</th>
+                                    <th class="py-2.5 px-3">Struk Token</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dptTrackerTableBody" class="divide-y divide-gray-100">
+                                <tr>
+                                    <td colspan="5" class="py-4 text-center text-gray-400">Memuat data DPT...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
-            <!-- Kelola Kandidat -->
-            <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 space-y-5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-base font-extrabold text-gray-900">Kelola Daftar Kandidat</h2>
-                        <p class="text-xs text-gray-500">Tambah atau edit data calon. Unggah foto langsung atau kosongkan untuk avatar otomatis.</p>
-                    </div>
-                    <span id="editModeBadge"
-                        class="hidden bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold px-3 py-1 rounded-full">
-                        Mode Edit Kandidat
-                    </span>
-                </div>
+            <!-- ==================== TAB 2: PRESENSI & DPT ==================== -->
+            <div id="panel-tab-presensi" class="admin-tab-panel hidden space-y-5 sm:space-y-6">
+                <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 class="text-base font-extrabold text-gray-900">Data Presensi &amp; Master Sekolah</h2>
+                                <span id="presensiCountBadge"
+                                    class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold px-2.5 py-0.5 rounded-full">
+                                    0 Hadir
+                                </span>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-0.5">
+                                Klik <span class="font-bold text-blue-700">🔵 BT</span> atau <span
+                                    class="font-bold text-gray-800">🖨️</span> di baris peserta untuk langsung mencetak 1
+                                token &amp; menandai sudah dapat.
+                            </p>
+                        </div>
 
-                <form id="candidateForm"
-                    class="grid grid-cols-1 md:grid-cols-2 gap-3.5 bg-gray-50 p-4 rounded-xl border border-gray-200">
-                    <input type="hidden" id="editCandId" value="" />
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Nomor Urut *</label>
-                        <input type="number" id="candNumber" min="1" placeholder="1" required
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red" />
+                        <div class="flex flex-wrap gap-2">
+                            <label
+                                class="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition inline-flex items-center gap-1.5">
+                                <span id="uploadCsvBtnText">📂 Upload CSV Sekolah</span>
+                                <input type="file" id="schoolCsvInput"
+                                    accept=".csv,.txt,text/csv,application/vnd.ms-excel" class="hidden"
+                                    onclick="this.value=null" onchange="handleSchoolCsvUpload(event)" />
+                            </label>
+                            <button type="button" onclick="downloadPresensiCSV()"
+                                class="bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition">
+                                Unduh CSV Hadir
+                            </button>
+                            <button type="button" onclick="bukaModalLaporanPDF()"
+                                class="bg-pmi-red hover:bg-pmi-dark text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition inline-flex items-center gap-1.5">
+                                📄 Laporan PDF / Berita Acara
+                            </button>
+                            <button type="button" onclick="resetAllPresensi()"
+                                class="bg-pmi-soft hover:bg-red-100 text-pmi-red border border-pmi-border text-xs font-bold px-3.5 py-2.5 rounded-xl transition">
+                                Reset Presensi
+                            </button>
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Nama Lengkap Calon *</label>
-                        <input type="text" id="candName" placeholder="Contoh: Budi Santoso" required
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red" />
+
+                    <!-- Form Tambah Sekolah Satuan -->
+                    <form id="addSchoolForm" onsubmit="handleAddSingleSchool(event)"
+                        class="flex flex-col sm:flex-row sm:items-center gap-2 bg-blue-50/60 p-3 rounded-xl border border-blue-200">
+                        <div class="flex-1">
+                            <label for="newSchoolNameInput" class="sr-only">Tambah Nama Sekolah Baru</label>
+                            <input type="text" id="newSchoolNameInput"
+                                placeholder="Tambah sekolah satuan jika belum terdaftar (contoh: SMA NEGERI 1 BOBOTSARI)..."
+                                required minlength="3"
+                                class="w-full border border-blue-200 rounded-lg px-3 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                        </div>
+                        <button type="submit" id="addSchoolBtn"
+                            class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-lg transition shrink-0">
+                            + Tambah Sekolah
+                        </button>
+                    </form>
+
+                    <div
+                        class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-gray-600">
+                            <span id="schoolMasterInfo">Master Sekolah: 0 sekolah terdaftar</span>
+                            <span class="text-gray-300">•</span>
+                            <span id="unprintedTokenStockInfo" class="text-blue-700 font-bold">Stok Token Siap Cetak:
+                                -</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="text" id="presensiSearchInput" placeholder="Cari nama / sekolah / HP..."
+                                onkeyup="loadPresensiAdmin()"
+                                class="w-full sm:w-60 border border-gray-300 rounded-lg px-3 py-1.5 text-xs bg-white" />
+                            <button type="button" onclick="loadPresensiAdmin()"
+                                class="bg-white hover:bg-gray-100 border border-gray-300 px-3 py-1.5 rounded-lg text-xs font-semibold">
+                                Refresh
+                            </button>
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Asal Sekolah / Kontingen *</label>
-                        <input type="text" id="candSchool" placeholder="Contoh: PMR Wira SMAN 1" required
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red" />
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="border-b border-gray-200 bg-gray-50 text-[11px] text-gray-600 uppercase">
+                                    <th class="py-2.5 px-3">Nama &amp; JK</th>
+                                    <th class="py-2.5 px-3">Sekolah</th>
+                                    <th class="py-2.5 px-3">Status Token</th>
+                                    <th class="py-2.5 px-3 hidden lg:table-cell">TTL &amp; HP</th>
+                                    <th class="py-2.5 px-3 text-right">Cetak Token &amp; Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="presensiTableBody" class="divide-y divide-gray-100">
+                                <tr>
+                                    <td colspan="5" class="py-5 text-center text-xs text-gray-400">Memuat data
+                                        presensi...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Foto Kandidat (Upload / URL)</label>
-                        <div class="flex items-center gap-2.5">
-                            <img
-                                id="candPhotoPreview"
-                                src="https://ui-avatars.com/api/?name=PMR&background=FFF1F2&color=E30613&bold=true&size=128"
-                                alt="Preview Foto"
-                                class="w-11 h-11 rounded-full object-cover border border-gray-300 bg-white shrink-0"
-                            />
-                            <div class="flex-1 min-w-0 space-y-1.5">
-                                <label class="cursor-pointer inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
-                                    <span id="uploadPhotoBtnText">📷 Pilih / Browse Foto</span>
-                                    <input
-                                        type="file"
-                                        id="candPhotoFile"
-                                        accept="image/*"
-                                        class="hidden"
-                                        onclick="this.value=null"
-                                        onchange="handleCandidatePhotoSelect(event)"
-                                    />
-                                </label>
-                                <input
-                                    type="text"
-                                    id="candPhoto"
-                                    oninput="updatePhotoPreviewFromInput(this.value)"
-                                    placeholder="Atau tempel URL foto (/img/calon1.jpg)"
-                                    class="w-full border border-gray-300 rounded-lg px-2.5 py-1 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red"
-                                />
+                </div>
+            </div>
+
+            <!-- ==================== TAB 3: KANDIDAT ==================== -->
+            <div id="panel-tab-kandidat" class="admin-tab-panel hidden space-y-5 sm:space-y-6">
+                <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-extrabold text-gray-900">Kelola Daftar Kandidat</h2>
+                            <p class="text-xs text-gray-500">Tambah atau edit data calon. Unggah foto langsung atau
+                                kosongkan untuk avatar otomatis.</p>
+                        </div>
+                        <span id="editModeBadge"
+                            class="hidden bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold px-3 py-1 rounded-full">
+                            Mode Edit Kandidat
+                        </span>
+                    </div>
+
+                    <form id="candidateForm"
+                        class="grid grid-cols-1 md:grid-cols-2 gap-3.5 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                        <input type="hidden" id="editCandId" value="" />
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Nomor Urut *</label>
+                            <input type="number" id="candNumber" min="1" placeholder="1" required
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Nama Lengkap Calon *</label>
+                            <input type="text" id="candName" placeholder="Contoh: Budi Santoso" required
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Asal Sekolah / Kontingen *</label>
+                            <input type="text" id="candSchool" placeholder="Contoh: PMR Wira SMAN 1" required
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Foto Kandidat (Upload / URL)</label>
+                            <div class="flex items-center gap-2.5">
+                                <img id="candPhotoPreview"
+                                    src="https://ui-avatars.com/api/?name=PMR&background=FFF1F2&color=E30613&bold=true&size=128"
+                                    alt="Preview Foto"
+                                    class="w-11 h-11 rounded-full object-cover border border-gray-300 bg-white shrink-0" />
+                                <div class="flex-1 min-w-0 space-y-1.5">
+                                    <label
+                                        class="cursor-pointer inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                        <span id="uploadPhotoBtnText">📷 Pilih / Browse Foto</span>
+                                        <input type="file" id="candPhotoFile" accept="image/*" class="hidden"
+                                            onclick="this.value=null" onchange="handleCandidatePhotoSelect(event)" />
+                                    </label>
+                                    <input type="text" id="candPhoto" oninput="updatePhotoPreviewFromInput(this.value)"
+                                        placeholder="Atau tempel URL foto (/img/calon1.jpg)"
+                                        class="w-full border border-gray-300 rounded-lg px-2.5 py-1 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Visi / Misi Singkat *</label>
+                            <textarea id="candVision" rows="2" placeholder="Tuliskan visi singkat kandidat..." required
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red"></textarea>
+                        </div>
+                        <div class="md:col-span-2 flex flex-wrap justify-end gap-2">
+                            <button type="button" id="cancelEditBtn" onclick="cancelEditCandidate()"
+                                class="hidden w-full sm:w-auto bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 text-xs font-bold px-4 py-2.5 rounded-xl transition">
+                                Batal Edit
+                            </button>
+                            <button type="submit" id="saveCandBtn"
+                                class="w-full sm:w-auto bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition">
+                                + Simpan Kandidat
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="border-b border-gray-200 bg-gray-50 text-xs text-gray-600 uppercase">
+                                    <th class="py-2.5 px-3 w-12">No</th>
+                                    <th class="py-2.5 px-3">Kandidat</th>
+                                    <th class="py-2.5 px-3 hidden md:table-cell">Visi</th>
+                                    <th class="py-2.5 px-3 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="candidateTableBody" class="divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== TAB 4: TOKEN & CETAK BT ==================== -->
+            <div id="panel-tab-token" class="admin-tab-panel hidden space-y-5 sm:space-y-6">
+                <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 space-y-5">
+                    <div class="flex flex-col gap-3.5">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                            <div>
+                                <h2 class="text-base font-extrabold text-gray-900">Generator &amp; Cetak Token Pemilih</h2>
+                                <p class="text-xs text-gray-500">Token yang sudah dicetak otomatis ditandai, tetapi tetap
+                                    bisa dicetak ulang kapan saja.</p>
+                            </div>
+                            <div
+                                class="flex items-center gap-2 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl self-start sm:self-auto">
+                                <span id="btStatusDot" class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>
+                                <span id="btStatusText" class="text-xs font-bold text-blue-900">Bluetooth Belum
+                                    Terhubung</span>
+                            </div>
+                        </div>
+
+                        <!-- Toolbar Aksi Terpisah Aman vs Reset -->
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-1">
+                            <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+                                <button type="button" id="connectBtBtn" onclick="connectBluetoothPrinter()"
+                                    class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center">
+                                    🔵 Hubungkan BT 58mm
+                                </button>
+                                <button type="button" onclick="testBluetoothChannels()"
+                                    class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center">
+                                    🧪 Tes Print BT
+                                </button>
+                                <button type="button" onclick="printAllAvailableBluetooth()"
+                                    class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center">
+                                    ⚡ Cetak Massal BT
+                                </button>
+                                <button type="button" onclick="printThermalTokens('58mm')"
+                                    class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center">
+                                    🖨️ Print Browser
+                                </button>
+                                <button type="button" onclick="downloadTokensCSV()"
+                                    class="col-span-2 sm:col-span-1 bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center">
+                                    Unduh CSV
+                                </button>
+                            </div>
+
+                            <div class="flex gap-2 sm:shrink-0">
+                                <button type="button" onclick="clearPrintedMarks()"
+                                    class="flex-1 sm:flex-initial bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200 text-xs font-bold px-3 py-2.5 rounded-xl transition text-center"
+                                    title="Hapus tanda tercetak di browser ini">
+                                    Hapus Tanda Cetak
+                                </button>
+                                <button type="button" onclick="resetAllData()"
+                                    class="flex-1 sm:flex-initial bg-pmi-soft hover:bg-red-100 text-pmi-red border border-pmi-border text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center">
+                                    Reset Data
+                                </button>
                             </div>
                         </div>
                     </div>
-                    <div class="md:col-span-2">
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Visi / Misi Singkat *</label>
-                        <textarea id="candVision" rows="2" placeholder="Tuliskan visi singkat kandidat..." required
-                            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pmi-red"></textarea>
-                    </div>
-                    <div class="md:col-span-2 flex flex-wrap justify-end gap-2">
-                        <button type="button" id="cancelEditBtn" onclick="cancelEditCandidate()"
-                            class="hidden w-full sm:w-auto bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 text-xs font-bold px-4 py-2.5 rounded-xl transition">
-                            Batal Edit
-                        </button>
-                        <button type="submit" id="saveCandBtn"
-                            class="w-full sm:w-auto bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition">
-                            + Simpan Kandidat
-                        </button>
-                    </div>
-                </form>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-sm">
-                        <thead>
-                            <tr class="border-b border-gray-200 bg-gray-50 text-xs text-gray-600 uppercase">
-                                <th class="py-2.5 px-3 w-12">No</th>
-                                <th class="py-2.5 px-3">Kandidat</th>
-                                <th class="py-2.5 px-3 hidden md:table-cell">Visi</th>
-                                <th class="py-2.5 px-3 text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody id="candidateTableBody" class="divide-y divide-gray-100"></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Generator & Cetak Token -->
-            <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-200 space-y-5">
-                <div class="flex flex-col gap-3.5">
-                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <form id="generateTokenForm"
+                        class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-end gap-3 bg-gray-50 p-4 rounded-xl border border-gray-200">
                         <div>
-                            <h2 class="text-base font-extrabold text-gray-900">Generator & Cetak Token Pemilih</h2>
-                            <p class="text-xs text-gray-500">Token yang sudah dicetak otomatis ditandai, tetapi tetap
-                                bisa dicetak ulang kapan saja.</p>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Awalan (Prefix)</label>
+                            <input type="text" id="tokenPrefix" value="PMR-" maxlength="8" required
+                                class="w-full sm:w-32 border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono uppercase bg-white" />
                         </div>
-                        <div
-                            class="flex items-center gap-2 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl self-start sm:self-auto">
-                            <span id="btStatusDot" class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>
-                            <span id="btStatusText" class="text-xs font-bold text-blue-900">Bluetooth Belum
-                                Terhubung</span>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Jumlah Token</label>
+                            <input type="number" id="tokenCount" value="100" min="1" max="1000" required
+                                class="w-full sm:w-36 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white" />
                         </div>
-                    </div>
-
-                    <!-- Toolbar Aksi Terpisah Aman vs Reset -->
-                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-1">
-                        <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
-                            <button type="button" id="connectBtBtn" onclick="connectBluetoothPrinter()"
-                                class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center">
-                                🔵 Hubungkan BT 58mm
-                            </button>
-                            <button type="button" onclick="testBluetoothChannels()"
-                                class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center">
-                                🧪 Tes Print BT
-                            </button>
-                            <button type="button" onclick="printAllAvailableBluetooth()"
-                                class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center">
-                                ⚡ Cetak Massal BT
-                            </button>
-                            <button type="button" onclick="printThermalTokens('58mm')"
-                                class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center">
-                                🖨️ Print Browser
-                            </button>
-                            <button type="button" onclick="downloadTokensCSV()"
-                                class="col-span-2 sm:col-span-1 bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center">
-                                Unduh CSV
-                            </button>
-                        </div>
-
-                        <div class="flex gap-2 sm:shrink-0">
-                            <button type="button" onclick="clearPrintedMarks()"
-                                class="flex-1 sm:flex-initial bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200 text-xs font-bold px-3 py-2.5 rounded-xl transition text-center"
-                                title="Hapus tanda tercetak di browser ini">
-                                Hapus Tanda Cetak
-                            </button>
-                            <button type="button" onclick="resetAllData()"
-                                class="flex-1 sm:flex-initial bg-pmi-soft hover:bg-red-100 text-pmi-red border border-pmi-border text-xs font-bold px-3.5 py-2.5 rounded-xl transition text-center">
-                                Reset Data
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <form id="generateTokenForm"
-                    class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-end gap-3 bg-gray-50 p-4 rounded-xl border border-gray-200">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Awalan (Prefix)</label>
-                        <input type="text" id="tokenPrefix" value="PMR-" maxlength="8" required
-                            class="w-full sm:w-32 border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono uppercase bg-white" />
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Jumlah Token</label>
-                        <input type="number" id="tokenCount" value="100" min="1" max="1000" required
-                            class="w-full sm:w-36 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white" />
-                    </div>
-                    <button type="submit" id="genTokenBtn"
-                        class="col-span-2 bg-pmi-red hover:bg-pmi-dark text-white text-xs font-bold px-5 py-2.5 rounded-xl transition">
-                        + Generate Token Sekarang
-                    </button>
-                </form>
-
-                <!-- Filter & Pencarian Token -->
-                <div
-                    class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-2 border-t border-gray-100">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="text-xs font-bold text-gray-600 mr-1">Filter:</span>
-                        <button type="button" onclick="setTokenFilter('all')" id="filterAllBtn"
-                            class="text-xs font-bold px-2.5 py-1 rounded-lg bg-gray-900 text-white">Semua</button>
-                        <button type="button" onclick="setTokenFilter('unprinted')" id="filterUnprintedBtn"
-                            class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Belum
-                            Dicetak</button>
-                        <button type="button" onclick="setTokenFilter('printed')" id="filterPrintedBtn"
-                            class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Sudah
-                            Dicetak</button>
-                        <button type="button" onclick="setTokenFilter('available')" id="filterAvailBtn"
-                            class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Tersedia</button>
-                        <button type="button" onclick="setTokenFilter('used')" id="filterUsedBtn"
-                            class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Terpakai</button>
-                    </div>
-                    <div class="flex gap-2">
-                        <input type="text" id="searchInput" placeholder="Cari kode (misal: 9X4K)..."
-                            onkeyup="loadDashboard()"
-                            class="w-full sm:w-52 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono uppercase" />
-                        <button onclick="loadDashboard()"
-                            class="bg-gray-100 hover:bg-gray-200 border border-gray-200 px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0">
-                            Refresh
+                        <button type="submit" id="genTokenBtn"
+                            class="col-span-2 bg-pmi-red hover:bg-pmi-dark text-white text-xs font-bold px-5 py-2.5 rounded-xl transition">
+                            + Generate Token Sekarang
                         </button>
-                    </div>
-                </div>
+                    </form>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-sm">
-                        <thead>
-                            <tr class="border-b border-gray-200 bg-gray-50 text-xs text-gray-600 uppercase">
-                                <th class="py-2.5 px-2.5 sm:px-3">Kode Token</th>
-                                <th class="py-2.5 px-2.5 sm:px-3">Status & Cetak</th>
-                                <th class="py-2.5 px-3 hidden sm:table-cell">Waktu Digunakan</th>
-                                <th class="py-2.5 px-2.5 sm:px-3 text-right">Aksi Cetak</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tokenTableBody" class="divide-y divide-gray-100"></tbody>
-                    </table>
+                    <!-- Filter & Pencarian Token -->
+                    <div
+                        class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-2 border-t border-gray-100">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-xs font-bold text-gray-600 mr-1">Filter:</span>
+                            <button type="button" onclick="setTokenFilter('all')" id="filterAllBtn"
+                                class="text-xs font-bold px-2.5 py-1 rounded-lg bg-gray-900 text-white">Semua</button>
+                            <button type="button" onclick="setTokenFilter('unprinted')" id="filterUnprintedBtn"
+                                class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Belum
+                                Dicetak</button>
+                            <button type="button" onclick="setTokenFilter('printed')" id="filterPrintedBtn"
+                                class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Sudah
+                                Dicetak</button>
+                            <button type="button" onclick="setTokenFilter('available')" id="filterAvailBtn"
+                                class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Tersedia</button>
+                            <button type="button" onclick="setTokenFilter('used')" id="filterUsedBtn"
+                                class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Terpakai</button>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="text" id="searchInput" placeholder="Cari kode (misal: 9X4K)..."
+                                onkeyup="loadDashboard()"
+                                class="w-full sm:w-52 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono uppercase" />
+                            <button onclick="loadDashboard()"
+                                class="bg-gray-100 hover:bg-gray-200 border border-gray-200 px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0">
+                                Refresh
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="border-b border-gray-200 bg-gray-50 text-xs text-gray-600 uppercase">
+                                    <th class="py-2.5 px-2.5 sm:px-3">Kode Token</th>
+                                    <th class="py-2.5 px-2.5 sm:px-3">Status &amp; Cetak</th>
+                                    <th class="py-2.5 px-3 hidden sm:table-cell">Waktu Digunakan</th>
+                                    <th class="py-2.5 px-2.5 sm:px-3 text-right">Aksi Cetak</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tokenTableBody" class="divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
+
         </div>
     </main>
+
+    <!-- Modal Input Data Berita Acara -->
+    <div id="modalLaporanPDF" class="no-print"
+        style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+        <div
+            style="background:#fff; border-radius:16px; max-width:520px; width:100%; padding:24px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.2); max-height:90vh; overflow-y:auto;">
+            <h3 style="margin:0 0 4px; font-size:18px; font-weight:800; color:#111827;">Cetak Laporan &amp; Berita Acara (PDF)</h3>
+            <p style="margin:0 0 16px; font-size:13px; color:#6b7280;">Lengkapi detail pengesahan sebelum menyimpan dokumen
+                sebagai PDF.</p>
+
+            <div style="display:grid; gap:12px; font-size:13px;">
+                <div>
+                    <label style="display:block; font-weight:600; margin-bottom:4px;">Nomor Berita Acara</label>
+                    <input id="baNomor" type="text" value="001/BA-EVOTING/PMR-PBG/XII/2026"
+                        style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:8px;">
+                </div>
+                <div>
+                    <label style="display:block; font-weight:600; margin-bottom:4px;">Tempat &amp; Tanggal Pelaksanaan</label>
+                    <input id="baTempatTanggal" type="text" value="Purbalingga, 13 Desember 2026"
+                        style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:8px;">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <div>
+                        <label style="display:block; font-weight:600; margin-bottom:4px;">Nama Ketua Panitia</label>
+                        <input id="baKetuaPanitia" type="text" placeholder="Nama lengkap ketua"
+                            style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:8px;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-weight:600; margin-bottom:4px;">Perwakilan PMI Kab. Purbalingga</label>
+                        <input id="baPembinaPMI" type="text" placeholder="Nama pembina / pengurus"
+                            style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:8px;">
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+                    <div>
+                        <label style="display:block; font-weight:600; margin-bottom:4px;">Saksi Paslon #1</label>
+                        <input id="baSaksi1" type="text" placeholder="Nama saksi 1"
+                            style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:8px;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-weight:600; margin-bottom:4px;">Saksi Paslon #2</label>
+                        <input id="baSaksi2" type="text" placeholder="Nama saksi 2"
+                            style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:8px;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-weight:600; margin-bottom:4px;">Saksi Paslon #3</label>
+                        <input id="baSaksi3" type="text" placeholder="Nama saksi 3"
+                            style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:8px;">
+                    </div>
+                </div>
+                <label style="display:flex; align-items:center; gap:8px; margin-top:4px; cursor:pointer;">
+                    <input id="baSertakanHadir" type="checkbox" checked>
+                    <span>Sertakan lampiran tabel daftar hadir peserta di halaman berikutnya</span>
+                </label>
+            </div>
+
+            <div
+                style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px; border-top:1px solid #e5e7eb; padding-top:14px;">
+                <button type="button" onclick="tutupModalLaporanPDF()"
+                    style="padding:8px 14px; border:1px solid #d1d5db; background:#fff; border-radius:8px; cursor:pointer;">Batal</button>
+                <button type="button" onclick="prosesCetakPDF()"
+                    style="padding:8px 16px; border:none; background:#b91c1c; color:#fff; font-weight:600; border-radius:8px; cursor:pointer;">Cetak / Simpan PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dokumen Khusus Print / PDF (Tersembunyi di layar normal) -->
+    <div id="areaCetakBeritaAcara"></div>
 
     <script>
         const PRINTED_STORAGE_KEY = "pmr_printed_tokens_v1";
@@ -464,13 +670,31 @@
         let currentCandidates = [];
         let allLoadedTokens = [];
         let allLoadedAttendees = [];
+        let trackerDptRows = [];
         let tokenStatusFilter = "all";
         let btDevice = null;
         let btCharacteristic = null;
         let btCharacteristics = [];
 
+        // ==================== NAVIGASI TAB ADMIN ====================
+        function switchAdminTab(tabName) {
+            document.querySelectorAll(".admin-tab-btn").forEach((btn) => {
+                const isActive = btn.dataset.tab === tabName;
+                btn.className = isActive
+                    ? "admin-tab-btn px-4 py-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-pmi-red text-pmi-red whitespace-nowrap transition"
+                    : "admin-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-800 whitespace-nowrap transition";
+            });
+
+            document.querySelectorAll(".admin-tab-panel").forEach((panel) => {
+                panel.classList.toggle("hidden", panel.id !== `panel-tab-${tabName}`);
+            });
+
+            sessionStorage.setItem("pmr_active_admin_tab", tabName);
+        }
+        // ==============================================================
+
         function escapeHtml(str) {
-            return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+            return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
         }
 
         // ==================== UPLOAD & KOMPRESI FOTO KANDIDAT ====================
@@ -530,7 +754,6 @@
             };
             reader.readAsDataURL(file);
         }
-        // =========================================================================
 
         // ==================== PELACAKAN TOKEN TERCETAK (LOCALSTORAGE) ====================
         function getPrintedMap() {
@@ -570,7 +793,6 @@
             updateUnprintedStockLabel();
             renderTokenTable();
         }
-        // =================================================================================
 
         // ==================== CETAK TOKEN OTOMATIS DARI DAFTAR PRESENSI ====================
         async function pickNextUnprintedToken() {
@@ -657,7 +879,6 @@
                 }
             }
         }
-        // =================================================================================
 
         // ==================== PRESENSI, TAMBAH SEKOLAH & UPLOAD CSV ====================
         async function handleAddSingleSchool(event) {
@@ -734,22 +955,8 @@
                             : "text-xs bg-blue-600 hover:bg-blue-700 text-white font-bold px-2.5 py-1.5 rounded-lg disabled:opacity-50";
 
                         const markBtn = gotToken
-                            ? `<button
-                                  type="button"
-                                  onclick="toggleTokenMark(${p.id}, false)"
-                                  class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold px-2.5 py-1.5 rounded-lg border border-gray-300"
-                                  title="Batalkan tanda sudah dapat token"
-                               >
-                                  Batal
-                               </button>`
-                            : `<button
-                                  type="button"
-                                  onclick="toggleTokenMark(${p.id}, true)"
-                                  class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1.5 rounded-lg border border-emerald-200"
-                                  title="Tandai manual tanpa cetak ulang"
-                               >
-                                  ✓ Tandai
-                               </button>`;
+                            ? `<button type="button" onclick="toggleTokenMark(${p.id}, false)" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold px-2.5 py-1.5 rounded-lg border border-gray-300" title="Batalkan tanda sudah dapat token">Batal</button>`
+                            : `<button type="button" onclick="toggleTokenMark(${p.id}, true)" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1.5 rounded-lg border border-emerald-200" title="Tandai manual tanpa cetak ulang">✓ Tandai</button>`;
 
                         return `
                         <tr class="${gotToken ? "bg-emerald-50/20" : ""}">
@@ -765,30 +972,10 @@
                           </td>
                           <td class="py-2.5 px-3 text-right whitespace-nowrap">
                             <div class="inline-flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onclick="printTokenForAttendee(${p.id}, 'bt', this)"
-                                class="${btPrintBtnClass}"
-                                title="Cetak 1 token otomatis via Bluetooth 58mm"
-                              >
-                                🔵 BT
-                              </button>
-                              <button
-                                type="button"
-                                onclick="printTokenForAttendee(${p.id}, 'browser', this)"
-                                class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-2.5 py-1.5 rounded-lg border border-gray-300 disabled:opacity-50"
-                                title="Cetak 1 token otomatis via Print Browser"
-                              >
-                                🖨️
-                              </button>
+                              <button type="button" onclick="printTokenForAttendee(${p.id}, 'bt', this)" class="${btPrintBtnClass}" title="Cetak 1 token otomatis via Bluetooth 58mm">🔵 BT</button>
+                              <button type="button" onclick="printTokenForAttendee(${p.id}, 'browser', this)" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-2.5 py-1.5 rounded-lg border border-gray-300 disabled:opacity-50" title="Cetak 1 token otomatis via Print Browser">🖨️</button>
                               ${markBtn}
-                              <button
-                                type="button"
-                                onclick="deleteAttendanceById(${p.id})"
-                                class="text-xs bg-pmi-soft hover:bg-red-100 text-pmi-red font-bold px-2.5 py-1.5 rounded-lg border border-pmi-border"
-                              >
-                                Hapus
-                              </button>
+                              <button type="button" onclick="deleteAttendanceById(${p.id})" class="text-xs bg-pmi-soft hover:bg-red-100 text-pmi-red font-bold px-2.5 py-1.5 rounded-lg border border-pmi-border">Hapus</button>
                             </div>
                           </td>
                         </tr>
@@ -808,6 +995,7 @@
                 alert(data.message);
             }
             loadPresensiAdmin();
+            cekTahapPresensi();
         }
 
         async function handleSchoolCsvUpload(event) {
@@ -898,6 +1086,7 @@
             const data = await res.json();
             alert(data.message);
             loadPresensiAdmin();
+            cekTahapPresensi();
         }
 
         async function resetAllPresensi() {
@@ -914,6 +1103,7 @@
             const data = await res.json();
             alert(data.message);
             loadPresensiAdmin();
+            cekTahapPresensi();
         }
 
         function downloadPresensiCSV() {
@@ -944,12 +1134,173 @@
             a.click();
             URL.revokeObjectURL(url);
         }
-        // =========================================================================
 
-        if (adminPass) {
-            loadDashboard();
+        // ==================== TAHAP DPT, PELACAK SELISIH & RESET DEMO ====================
+        function renderDptTrackerTable() {
+            const tbody = document.getElementById("dptTrackerTableBody");
+            if (!tbody) return;
+
+            const keyword = (document.getElementById("dptTrackerSearch")?.value || "").trim().toLowerCase();
+            const filter = document.getElementById("dptTrackerFilter")?.value || "all";
+
+            const filtered = trackerDptRows.filter((r) => {
+                const matchText = !keyword ||
+                    String(r.full_name || "").toLowerCase().includes(keyword) ||
+                    String(r.school || "").toLowerCase().includes(keyword);
+
+                const isPresent = Number(r.is_present) === 1;
+                const hasToken = Number(r.has_token) === 1;
+
+                if (filter === "not_present") return matchText && !isPresent;
+                if (filter === "no_token") return matchText && isPresent && !hasToken;
+                if (filter === "done") return matchText && isPresent && hasToken;
+                return matchText;
+            });
+
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-gray-400">Tidak ada peserta pada kategori ini.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((r, idx) => {
+                const isPresent = Number(r.is_present) === 1;
+                const hasToken = Number(r.has_token) === 1;
+
+                const presentBtn = isPresent
+                    ? `<button type="button" onclick="toggleTrackerFlag('toggle_present_mark', ${r.id}, false)" class="bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-2.5 py-1 rounded-lg">✓ Hadir</button>`
+                    : `<button type="button" onclick="toggleTrackerFlag('toggle_present_mark', ${r.id}, true)" class="bg-gray-100 hover:bg-emerald-50 text-gray-600 border border-gray-200 font-bold px-2.5 py-1 rounded-lg">Belum Hadir</button>`;
+
+                const tokenBtn = hasToken
+                    ? `<button type="button" onclick="toggleTrackerFlag('toggle_token_mark', ${r.id}, false)" class="bg-blue-100 text-blue-800 border border-blue-200 font-bold px-2.5 py-1 rounded-lg">🎟️ Sudah Ambil</button>`
+                    : `<button type="button" onclick="toggleTrackerFlag('toggle_token_mark', ${r.id}, true)" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold px-2.5 py-1 rounded-lg">Belum Ambil</button>`;
+
+                return `
+                    <tr class="hover:bg-gray-50">
+                      <td class="py-2 px-3 font-bold text-gray-500">${idx + 1}</td>
+                      <td class="py-2 px-3 font-extrabold text-gray-900">${escapeHtml(r.full_name)}</td>
+                      <td class="py-2 px-3 text-gray-600">${escapeHtml(r.school)}</td>
+                      <td class="py-2 px-3">${presentBtn}</td>
+                      <td class="py-2 px-3">${tokenBtn}</td>
+                    </tr>
+                `;
+            }).join("");
         }
 
+        async function cekTahapPresensi() {
+            if (!adminPass) return;
+            const info = document.getElementById("stageStatusInfo");
+            const summary = document.getElementById("gapSummaryText");
+            try {
+                const res = await fetch("/api/presensi", {
+                    headers: { Authorization: `Bearer ${adminPass}` }
+                });
+                const json = await res.json();
+                if (json.success) {
+                    trackerDptRows = json.attendees || [];
+                    const totalDpt = trackerDptRows.length;
+                    const totalPresent = trackerDptRows.filter((r) => Number(r.is_present) === 1).length;
+                    const totalToken = trackerDptRows.filter((r) => Number(r.has_token) === 1).length;
+
+                    const stageMap = {
+                        dpt: "Tahap 1: Pendataan DPT",
+                        kehadiran: "Tahap 2: Centang Kehadiran DPT",
+                        voting_ulang: "Tahap 3: E-Voting Ulang (QR Langsung ke Bilik Suara)"
+                    };
+                    const label = stageMap[json.stage] || "Tahap 1: Pendataan DPT";
+
+                    if (info) {
+                        info.textContent = `Aktif: ${label} • Terdaftar DPT: ${totalDpt} | Hadir: ${totalPresent}`;
+                    }
+                    if (summary) {
+                        summary.textContent = `DPT: ${totalDpt} • Hadir: ${totalPresent} (Belum hadir: ${totalDpt - totalPresent}) • Sudah ambil token: ${totalToken}`;
+                    }
+                    renderDptTrackerTable();
+                }
+            } catch (e) {
+                if (info) info.textContent = "Gagal memuat status tahap presensi.";
+            }
+        }
+
+        async function toggleTrackerFlag(action, id, nextVal) {
+            const bodyPayload = action === "toggle_present_mark"
+                ? { action, id, is_present: nextVal }
+                : { action, id, has_token: nextVal };
+
+            try {
+                await fetch("/api/presensi", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${adminPass}`
+                    },
+                    body: JSON.stringify(bodyPayload)
+                });
+                cekTahapPresensi();
+                loadPresensiAdmin();
+            } catch (e) {
+                alert("Gagal memperbarui status peserta.");
+            }
+        }
+
+        async function ubahTahapPresensi(stage) {
+            try {
+                const res = await fetch("/api/presensi", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${adminPass}`
+                    },
+                    body: JSON.stringify({ action: "set_stage", stage })
+                });
+                const json = await res.json();
+                alert(json.message || "Tahap presensi diperbarui.");
+                cekTahapPresensi();
+            } catch (e) {
+                alert("Gagal mengubah tahap presensi.");
+            }
+        }
+
+        async function resetSimulasiSaja() {
+            if (!confirm("Hapus suara simulasi & token DEMO, tetapi tetap pertahankan daftar DPT?")) return;
+            try {
+                const res = await fetch("/api/presensi", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${adminPass}`
+                    },
+                    body: JSON.stringify({ action: "reset_demo" })
+                });
+                const json = await res.json();
+                alert(json.message || "Suara simulasi berhasil direset.");
+                cekTahapPresensi();
+                loadDashboard();
+            } catch (e) {
+                alert("Gagal mereset data simulasi.");
+            }
+        }
+
+        async function resetSuaraPertahankanToken() {
+            if (!confirm("Reset semua suara masuk dan aktifkan kembali token yang sudah dipegang peserta untuk putaran ulang? (Data DPT & kehadiran tetap aman)")) return;
+            try {
+                const res = await fetch("/api/presensi", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${adminPass}`
+                    },
+                    body: JSON.stringify({ action: "reset_votes_keep_tokens" })
+                });
+                const json = await res.json();
+                alert(json.message || "Suara berhasil direset, token lama aktif kembali.");
+                cekTahapPresensi();
+                loadDashboard();
+            } catch (e) {
+                alert("Gagal mereset suara.");
+            }
+        }
+
+        // ==================== TOKEN TABLE & FILTER ====================
         function setTokenFilter(filterType) {
             tokenStatusFilter = filterType;
             const mapBtn = {
@@ -1019,22 +1370,8 @@
             <td class="py-2.5 px-3 text-xs text-gray-500 hidden sm:table-cell">${t.used_at || "-"}</td>
             <td class="py-2.5 px-2.5 sm:px-3 text-right whitespace-nowrap">
               <div class="inline-flex gap-1.5">
-                <button
-                  type="button"
-                  onclick="printSingleBluetooth('${escapeHtml(t.token)}', this)"
-                  class="${btBtnClass}"
-                  title="${isPrinted ? "Cetak Ulang via Bluetooth" : "Cetak Langsung via Bluetooth"}"
-                >
-                  ${btBtnLabel}
-                </button>
-                <button
-                  type="button"
-                  onclick="printSingleThermal('${escapeHtml(t.token)}')"
-                  class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold px-2.5 py-2 sm:py-1.5 rounded-lg border border-gray-200"
-                  title="Cetak via Dialog Print Browser"
-                >
-                  🖨️
-                </button>
+                <button type="button" onclick="printSingleBluetooth('${escapeHtml(t.token)}', this)" class="${btBtnClass}" title="${isPrinted ? "Cetak Ulang via Bluetooth" : "Cetak Langsung via Bluetooth"}">${btBtnLabel}</button>
+                <button type="button" onclick="printSingleThermal('${escapeHtml(t.token)}')" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold px-2.5 py-2 sm:py-1.5 rounded-lg border border-gray-200" title="Cetak via Dialog Print Browser">🖨️</button>
               </div>
             </td>
           </tr>
@@ -1361,8 +1698,8 @@
                 alert("Terhenti saat mencetak: " + err.message);
             }
         }
-        // ======================================================================
 
+        // ==================== LOGIN, LOGOUT & LOAD DASHBOARD ====================
         document.getElementById("loginForm").addEventListener("submit", async (e) => {
             e.preventDefault();
             adminPass = document.getElementById("passwordInput").value;
@@ -1380,6 +1717,8 @@
             sessionStorage.removeItem("pmr_admin_pass");
             adminPass = "";
             document.getElementById("dashboardSection").classList.add("hidden");
+            document.getElementById("adminTabNav").classList.add("hidden");
+            document.getElementById("headerPdfBtn").classList.add("hidden");
             document.getElementById("logoutBtn").classList.add("hidden");
             document.getElementById("loginSection").classList.remove("hidden");
         }
@@ -1397,7 +1736,12 @@
 
                 document.getElementById("loginSection").classList.add("hidden");
                 document.getElementById("dashboardSection").classList.remove("hidden");
+                document.getElementById("adminTabNav").classList.remove("hidden");
+                document.getElementById("headerPdfBtn").classList.remove("hidden");
                 document.getElementById("logoutBtn").classList.remove("hidden");
+
+                const savedTab = sessionStorage.getItem("pmr_active_admin_tab") || "kontrol";
+                switchAdminTab(savedTab);
 
                 isVotingCurrentlyOpen = Boolean(data.voting_open);
                 const badge = document.getElementById("statusBadge");
@@ -1440,18 +1784,8 @@
                 <td class="py-2.5 px-3 text-xs text-gray-600 max-w-xs hidden md:table-cell">${escapeHtml(c.vision)}</td>
                 <td class="py-2.5 px-3 text-right whitespace-nowrap">
                   <div class="inline-flex gap-1.5">
-                    <button
-                      onclick="startEditCandidate(${c.id})"
-                      class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold px-2.5 py-1.5 rounded-lg border border-amber-200"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onclick="deleteCandidateById(${c.id})"
-                      class="text-xs bg-pmi-soft hover:bg-red-100 text-pmi-red font-bold px-2.5 py-1.5 rounded-lg border border-pmi-border"
-                    >
-                      Hapus
-                    </button>
+                    <button onclick="startEditCandidate(${c.id})" class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold px-2.5 py-1.5 rounded-lg border border-amber-200">Edit</button>
+                    <button onclick="deleteCandidateById(${c.id})" class="text-xs bg-pmi-soft hover:bg-red-100 text-pmi-red font-bold px-2.5 py-1.5 rounded-lg border border-pmi-border">Hapus</button>
                   </div>
                 </td>
               </tr>
@@ -1463,6 +1797,7 @@
                 allLoadedTokens = data.tokens || [];
                 renderTokenTable();
                 loadPresensiAdmin();
+                cekTahapPresensi();
 
                 return true;
             } catch (err) {
@@ -1583,74 +1918,22 @@
           <meta charset="UTF-8" />
           <title>Cetak Token Thermal (${paperSize})</title>
           <style>
-            @page {
-              size: ${pageWidth} auto;
-              margin: 0;
-            }
-            * {
-              box-sizing: border-box;
-              margin: 0;
-              padding: 0;
-            }
-            body {
-              width: ${widthCss};
-              margin: 0 auto;
-              font-family: 'Courier New', Courier, monospace;
-              color: #000;
-              background: #fff;
-            }
-            .slip {
-              padding: 10px 4px 14px 4px;
-              text-align: center;
-              border-bottom: 1px dashed #000;
-              page-break-inside: avoid;
-            }
-            .org {
-              font-size: 11px;
-              font-weight: bold;
-            }
-            .event {
-              font-size: 10px;
-              font-weight: bold;
-              margin-top: 2px;
-            }
-            .divider {
-              font-size: 10px;
-              margin: 4px 0;
-              overflow: hidden;
-            }
-            .label {
-              font-size: 9px;
-              margin-top: 2px;
-            }
-            .code {
-              font-size: ${paperSize === "80mm" ? "22px" : "18px"};
-              font-weight: 900;
-              letter-spacing: 1.5px;
-              margin: 6px 0;
-              padding: 4px 2px;
-              border: 1.5px solid #000;
-            }
-            .url {
-              font-size: ${paperSize === "80mm" ? "10px" : "8.5px"};
-              font-weight: bold;
-              white-space: nowrap;
-              margin-top: 3px;
-            }
-            .note {
-              font-size: 9px;
-              font-weight: bold;
-              margin-top: 3px;
-            }
+            @page { size: ${pageWidth} auto; margin: 0; }
+            * { box-sizing: border-box; margin: 0; padding: 0; }
+            body { width: ${widthCss}; margin: 0 auto; font-family: 'Courier New', Courier, monospace; color: #000; background: #fff; }
+            .slip { padding: 10px 4px 14px 4px; text-align: center; border-bottom: 1px dashed #000; page-break-inside: avoid; }
+            .org { font-size: 11px; font-weight: bold; }
+            .event { font-size: 10px; font-weight: bold; margin-top: 2px; }
+            .divider { font-size: 10px; margin: 4px 0; overflow: hidden; }
+            .label { font-size: 9px; margin-top: 2px; }
+            .code { font-size: ${paperSize === "80mm" ? "22px" : "18px"}; font-weight: 900; letter-spacing: 1.5px; margin: 6px 0; padding: 4px 2px; border: 1.5px solid #000; }
+            .url { font-size: ${paperSize === "80mm" ? "10px" : "8.5px"}; font-weight: bold; white-space: nowrap; margin-top: 3px; }
+            .note { font-size: 9px; font-weight: bold; margin-top: 3px; }
           </style>
         </head>
         <body>
           ${slipsHtml}
-          <script>
-            window.onload = function() {
-              window.print();
-            };
-          <\/script>
+          <script>window.onload = function() { window.print(); };<\/script>
         </body>
         </html>
       `);
@@ -1821,732 +2104,226 @@
                 if (toggleBtn) toggleBtn.disabled = false;
             }
         }
+
+        // ==================== LAPORAN & BERITA ACARA PDF ====================
+        const API_RESULTS_URL = '/api/results';
+        const API_ADMIN_URL = '/api/admin';
+
+        function bukaModalLaporanPDF() {
+            document.getElementById('modalLaporanPDF').style.display = 'flex';
+        }
+
+        function tutupModalLaporanPDF() {
+            document.getElementById('modalLaporanPDF').style.display = 'none';
+        }
+
+        function ambilJumlahSuara(c, dataResults) {
+            const kandidatField = [
+                c.votes,
+                c.vote_count,
+                c.total_votes,
+                c.count,
+                c.suara,
+                c.jumlah_suara,
+                c.jumlah,
+                c.total
+            ];
+            for (const val of kandidatField) {
+                if (val !== undefined && val !== null && val !== '' && !isNaN(Number(val))) {
+                    return Number(val);
+                }
+            }
+
+            if (dataResults && dataResults.votes) {
+                if (Array.isArray(dataResults.votes)) {
+                    const match = dataResults.votes.find(v => (v.candidate_id || v.id) === c.id);
+                    if (match) {
+                        return Number(match.count || match.total || match.votes || match.suara || 0);
+                    }
+                } else if (typeof dataResults.votes === 'object' && dataResults.votes[c.id] !== undefined) {
+                    return Number(dataResults.votes[c.id]) || 0;
+                }
+            }
+
+            for (const [key, val] of Object.entries(c)) {
+                if (!['id', 'number', 'no_urut', 'nomor_urut', 'order'].includes(key.toLowerCase()) && typeof val === 'number') {
+                    return val;
+                }
+            }
+
+            return 0;
+        }
+
+        async function prosesCetakPDF() {
+            try {
+                const resResults = await fetch(API_RESULTS_URL);
+                const dataResults = await resResults.json();
+
+                const resAdmin = await fetch(API_ADMIN_URL, {
+                    headers: adminPass ? { 'Authorization': `Bearer ${adminPass}`, 'x-admin-password': adminPass } : {}
+                });
+                const dataAdmin = resAdmin.ok ? await resAdmin.json() : {};
+
+                const rawCandidates = dataResults.candidates || dataResults.results || [];
+                const candidates = rawCandidates
+                    .map(c => ({ ...c, _suaraFinal: ambilJumlahSuara(c, dataResults) }))
+                    .sort((a, b) => b._suaraFinal - a._suaraFinal);
+
+                const totalDPT = dataResults.total_dpt || dataAdmin.total_dpt || 78;
+                const totalHadir = dataResults.total_present || dataAdmin.total_hadir || (dataAdmin.attendance ? dataAdmin.attendance.length : 78);
+                const totalTokenDiberikan = dataAdmin.tokens_distributed || totalHadir;
+                const totalSuaraSah = candidates.reduce((acc, c) => acc + c._suaraFinal, 0);
+                const sisaTokenTidakDipakai = Math.max(0, totalTokenDiberikan - totalSuaraSah);
+                const persenPartisipasi = totalHadir > 0 ? ((totalSuaraSah / totalHadir) * 100).toFixed(1) : '0.0';
+
+                const nomorBA = document.getElementById('baNomor').value || '-';
+                const tempatTanggal = document.getElementById('baTempatTanggal').value || '-';
+                const ketuaPanitia = document.getElementById('baKetuaPanitia').value || '________________________';
+                const pembinaPMI = document.getElementById('baPembinaPMI').value || '________________________';
+                const saksi1 = document.getElementById('baSaksi1').value || '________________';
+                const saksi2 = document.getElementById('baSaksi2').value || '________________';
+                const saksi3 = document.getElementById('baSaksi3').value || '________________';
+                const sertakanHadir = document.getElementById('baSertakanHadir').checked;
+
+                const rowsKandidat = candidates.map((c, idx) => {
+                    const suara = c._suaraFinal;
+                    const persen = totalSuaraSah > 0 ? ((suara / totalSuaraSah) * 100).toFixed(1) : '0.0';
+                    const noUrut = c.number || c.no_urut || (idx + 1);
+                    const keterangan = idx === 0 && suara > 0 ? '<strong>PERAIH SUARA TERBANYAK</strong>' : `Peringkat #${idx + 1}`;
+                    return `
+                        <tr>
+                          <td style="text-align:center;">${noUrut}</td>
+                          <td><strong>${c.name || c.nama}</strong><br><span style="font-size:9pt;">${c.party || c.asal_sekolah || c.school || ''}</span></td>
+                          <td style="text-align:center;">${suara} suara</td>
+                          <td style="text-align:center;">${persen}%</td>
+                          <td>${keterangan}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                const daftarHadir = dataAdmin.attendance || dataAdmin.voters || allLoadedAttendees || [];
+                let htmlLampiran = '';
+                if (sertakanHadir && daftarHadir.length > 0) {
+                    const rowsHadir = daftarHadir.map((p, i) => `
+                        <tr>
+                          <td style="text-align:center;">${i + 1}</td>
+                          <td>${p.full_name || p.name || p.nama || '-'}</td>
+                          <td>${p.school || p.sekolah || '-'}</td>
+                          <td style="text-align:center;">${Number(p.has_token) === 1 || p.token_given ? 'Sudah Dapat Token' : 'Hadir'}</td>
+                        </tr>
+                    `).join('');
+
+                    htmlLampiran = `
+                        <div class="page-break">
+                          <h3 style="text-align:center; margin-bottom:2px; text-transform:uppercase; font-size:11.5pt;">Lampiran Daftar Hadir Pemilih</h3>
+                          <p style="text-align:center; margin-top:0; margin-bottom:8px; font-size:9.5pt;">Youth Conference PMR 2026 — PMI Kabupaten Purbalingga</p>
+                          <table class="ba-table lampiran-table">
+                            <thead>
+                              <tr>
+                                <th style="width:36px; text-align:center;">No</th>
+                                <th>Nama Peserta</th>
+                                <th>Asal Sekolah / Unit PMR</th>
+                                <th style="width:130px; text-align:center;">Status</th>
+                              </tr>
+                            </thead>
+                            <tbody>${rowsHadir}</tbody>
+                          </table>
+                        </div>
+                    `;
+                }
+
+                document.getElementById('areaCetakBeritaAcara').innerHTML = `
+                    <div style="text-align:center; border-bottom:3px double #000; padding-bottom:8px; margin-bottom:12px;">
+                      <div style="font-size:12.5pt; font-weight:bold; letter-spacing:0.5px;">PALANG MERAH INDONESIA KABUPATEN PURBALINGGA</div>
+                      <div style="font-size:11.5pt; font-weight:bold;">PANITIA YOUTH CONFERENCE PMR TAHUN 2026</div>
+                      <div style="font-size:9pt; margin-top:2px;">Sistem Pemungutan Suara Elektronik (E-Voting) Resmi</div>
+                    </div>
+
+                    <div style="text-align:center; margin-bottom:12px;">
+                      <div style="font-size:11.5pt; font-weight:bold; text-decoration:underline;">BERITA ACARA PEMUNGUTAN DAN PENGHITUNGAN SUARA</div>
+                      <div style="font-size:10pt;">Nomor: ${nomorBA}</div>
+                    </div>
+
+                    <p style="text-align:justify; margin-bottom:8px;">
+                      Pada hari ini, bertempat di <strong>${tempatTanggal}</strong>, telah dilaksanakan pemungutan dan penghitungan suara secara elektronik (E-Voting) dalam rangkaian kegiatan <strong>Youth Conference PMR 2026 PMI Kabupaten Purbalingga</strong> dengan rincian data partisipasi pemilih sebagai berikut:
+                    </p>
+
+                    <table class="ba-table">
+                      <tbody>
+                        <tr><td style="width:62%;">Jumlah Daftar Pemilih Tetap (DPT)</td><td><strong>${totalDPT} Peserta</strong></td></tr>
+                        <tr><td>Jumlah Pemilih Hadir &amp; Terverifikasi</td><td><strong>${totalHadir} Peserta</strong></td></tr>
+                        <tr><td>Jumlah Token Hak Suara Terdistribusi</td><td><strong>${totalTokenDiberikan} Token</strong></td></tr>
+                        <tr><td>Jumlah Suara Sah Masuk ke Sistem</td><td><strong>${totalSuaraSah} Suara (${persenPartisipasi}% dari peserta hadir)</strong></td></tr>
+                        <tr><td>Sisa Token Tidak Digunakan / Tidak Memilih</td><td><strong>${sisaTokenTidakDipakai} Token</strong></td></tr>
+                      </tbody>
+                    </table>
+
+                    <p style="margin:10px 0 4px; font-weight:bold;">Rekapitulasi Perolehan Suara Kandidat:</p>
+                    <table class="ba-table">
+                      <thead>
+                        <tr>
+                          <th style="width:48px; text-align:center;">No. Urut</th>
+                          <th>Nama Kandidat &amp; Identitas</th>
+                          <th style="width:85px; text-align:center;">Perolehan</th>
+                          <th style="width:75px; text-align:center;">Persentase</th>
+                          <th style="width:155px;">Keterangan</th>
+                        </tr>
+                      </thead>
+                      <tbody>${rowsKandidat}</tbody>
+                    </table>
+
+                    <p style="text-align:justify; margin-top:8px;">
+                      Demikian Berita Acara ini dibuat dengan sebenar-benarnya berdasarkan hasil rekapitulasi sistem E-Voting untuk dipergunakan sebagaimana mestinya.
+                    </p>
+
+                    <table style="width:100%; margin-top:16px; text-align:center; font-size:10pt; border-collapse:collapse;">
+                      <tr>
+                        <td style="width:50%; padding-bottom:44px;">Mengetahui,<br>Perwakilan PMI Kab. Purbalingga</td>
+                        <td style="width:50%; padding-bottom:44px;">Ketua Panitia Pelaksana,<br>Youth Conference PMR 2026</td>
+                      </tr>
+                      <tr>
+                        <td><strong>(${pembinaPMI})</strong></td>
+                        <td><strong>(${ketuaPanitia})</strong></td>
+                      </tr>
+                    </table>
+
+                    <div style="margin-top:14px; text-align:center; font-size:10pt;">
+                      <div style="margin-bottom:6px; font-weight:bold;">Saksi-Saksi Kandidat:</div>
+                      <table style="width:100%; text-align:center; border-collapse:collapse;">
+                        <tr>
+                          <td style="width:33.3%; padding-bottom:40px;">Saksi No. Urut 1</td>
+                          <td style="width:33.3%; padding-bottom:40px;">Saksi No. Urut 2</td>
+                          <td style="width:33.3%; padding-bottom:40px;">Saksi No. Urut 3</td>
+                        </tr>
+                        <tr>
+                          <td><strong>(${saksi1})</strong></td>
+                          <td><strong>(${saksi2})</strong></td>
+                          <td><strong>(${saksi3})</strong></td>
+                        </tr>
+                      </table>
+                    </div>
+
+                    ${htmlLampiran}
+                `;
+
+                tutupModalLaporanPDF();
+                setTimeout(() => window.print(), 250);
+            } catch (err) {
+                alert('Gagal memuat data laporan: ' + err.message);
+            }
+        }
+
+        // Auto-refresh status tahap & DPT setiap 5 detik saat sudah login
+        setInterval(() => {
+            if (adminPass) {
+                cekTahapPresensi();
+            }
+        }, 5000);
+
+        if (adminPass) {
+            loadDashboard();
+        }
     </script>
-   <!-- Panel Tambahan: Tahap DPT, Kehadiran & Reset Demo -->
-<div id="presensiStagePanel" class="hidden max-w-6xl mx-auto my-6 px-4 print:hidden">
-  <div class="bg-white border-2 border-emerald-300 rounded-2xl p-4 sm:p-5 shadow-sm">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
-          Kontrol Tahap Presensi & Simulasi
-        </span>
-        <p id="stageStatusInfo" class="text-xs text-gray-600 font-semibold mt-0.5">
-          Memeriksa tahap aktif...
-        </p>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onclick="ubahTahapPresensi('dpt')"
-          class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
-        >
-          1. Aktifkan Pendataan DPT
-        </button>
-        <button
-          type="button"
-          onclick="ubahTahapPresensi('kehadiran')"
-          class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
-        >
-          2. Aktifkan Centang Kehadiran
-        </button>
-        <button
-          type="button"
-          onclick="resetSimulasiSaja()"
-          class="bg-amber-400 hover:bg-amber-500 text-gray-950 text-xs font-bold px-3.5 py-2 rounded-xl transition"
-        >
-          🧹 Reset Suara Demo (Simpan DPT)
-        </button>
-          <button
-          type="button"
-          onclick="resetSuaraPertahankanToken()"
-          class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
-        >
-          🔄 Reset Suara (Token Lama Aktif Lagi)
-        </button>
-          <button
-          type="button"
-          onclick="ubahTahapPresensi('voting_ulang')"
-          class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
-        >
-          3. E-Voting Ulang (QR Vote)
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script>
-  function getAdminAuthToken() {
-    const keys = ["admin_password", "adminPassword", "admin_token", "adminToken", "token", "password"];
-    for (const k of keys) {
-      const val = localStorage.getItem(k) || sessionStorage.getItem(k);
-      if (val && val.trim()) return val.trim();
-    }
-    const pwdInput = document.querySelector('input[type="password"]');
-    return pwdInput ? pwdInput.value.trim() : "";
-  }
-
-  function syncPresensiPanelVisibility() {
-    const panel = document.getElementById("presensiStagePanel");
-    const pwdInput = document.querySelector('input[type="password"]');
-    if (!panel) return;
-
-    const isLoginVisible = pwdInput && pwdInput.offsetParent !== null;
-    if (isLoginVisible) {
-      panel.classList.add("hidden");
-    } else if (panel.classList.contains("hidden")) {
-      panel.classList.remove("hidden");
-      cekTahapPresensi();
-    }
-  }
-
-  async function cekTahapPresensi() {
-    const info = document.getElementById("stageStatusInfo");
-    const summary = document.getElementById("gapSummaryText");
-    const token = getAdminAuthToken();
-    try {
-      const res = await fetch("/api/presensi", {
-        headers: token ? { "Authorization": `Bearer ${token}` } : {}
-      });
-      const json = await res.json();
-      if (json.success) {
-        const stageMap = {
-          dpt: "Tahap 1: Pendataan DPT",
-          kehadiran: "Tahap 2: Centang Kehadiran DPT",
-          voting_ulang: "Tahap 3: E-Voting Ulang (QR Langsung ke Bilik Suara)"
-        };
-        const label = stageMap[json.stage] || "Tahap 1: Pendataan DPT";
-
-        if (info) {
-          info.textContent = `Aktif: ${label} • Terdaftar DPT: ${json.total_dpt || 0} | Hadir: ${json.total_present || 0}`;
-        }
-
-        if (typeof trackerDptRows !== "undefined" && Array.isArray(json.attendees)) {
-          trackerDptRows = json.attendees;
-          const totalDpt = trackerDptRows.length;
-          const totalPresent = trackerDptRows.filter((r) => Number(r.is_present) === 1).length;
-          const totalToken = trackerDptRows.filter((r) => Number(r.has_token) === 1).length;
-          if (summary) {
-            summary.textContent = `DPT: ${totalDpt} • Hadir: ${totalPresent} (Belum hadir: ${totalDpt - totalPresent}) • Sudah ambil token: ${totalToken}`;
-          }
-          if (typeof renderDptTrackerTable === "function") {
-            renderDptTrackerTable();
-          }
-        }
-      } else if (info) {
-        info.textContent = "Klik tombol di samping untuk mengatur tahap presensi.";
-      }
-    } catch (e) {
-      if (info) info.textContent = "Gagal memuat status tahap presensi.";
-    }
-  }
-
-  async function ubahTahapPresensi(stage) {
-    const token = getAdminAuthToken();
-    try {
-      const res = await fetch("/api/presensi", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { "Authorization": `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({ action: "set_stage", stage })
-      });
-      const json = await res.json();
-      alert(json.message || "Tahap presensi diperbarui.");
-      cekTahapPresensi();
-    } catch (e) {
-      alert("Gagal mengubah tahap presensi.");
-    }
-  }
-
-  async function resetSimulasiSaja() {
-    if (!confirm("Hapus suara simulasi & token DEMO, tetapi tetap pertahankan daftar DPT?")) return;
-    const token = getAdminAuthToken();
-    try {
-      const res = await fetch("/api/presensi", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { "Authorization": `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({ action: "reset_demo" })
-      });
-      const json = await res.json();
-      alert(json.message || "Suara simulasi berhasil direset.");
-      cekTahapPresensi();
-    } catch (e) {
-      alert("Gagal mereset data simulasi.");
-    }
-  }
-
-  setInterval(syncPresensiPanelVisibility, 500);
-  syncPresensiPanelVisibility();
-</script>
-  <!-- Panel Tambahan: Tahap DPT, Kehadiran, Reset Demo & Pelacak Selisih DPT -->
-<div id="presensiStagePanel" class="hidden max-w-6xl mx-auto my-6 px-4 print:hidden space-y-4">
-  <div class="bg-white border-2 border-emerald-300 rounded-2xl p-4 sm:p-5 shadow-sm">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
-          Kontrol Tahap Presensi & Simulasi
-        </span>
-        <p id="stageStatusInfo" class="text-xs text-gray-600 font-semibold mt-0.5">
-          Memeriksa tahap aktif...
-        </p>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onclick="ubahTahapPresensi('dpt')"
-          class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
-        >
-          1. Aktifkan Pendataan DPT
-        </button>
-        <button
-          type="button"
-          onclick="ubahTahapPresensi('kehadiran')"
-          class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
-        >
-          2. Aktifkan Centang Kehadiran
-        </button>
-        <button
-          type="button"
-          onclick="resetSimulasiSaja()"
-          class="bg-amber-400 hover:bg-amber-500 text-gray-950 text-xs font-bold px-3.5 py-2 rounded-xl transition"
-        >
-          🧹 Reset Suara Demo (Simpan DPT)
-        </button>
-      </div>
-    </div>
-
-    <!-- Pelacak Selisih DPT vs Kehadiran vs Pengambilan Token -->
-    <div class="mt-4 pt-4 border-t border-gray-100">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-        <div>
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-800">
-            Pelacak Peserta DPT (Cek Selisih Kehadiran & Token)
-          </h3>
-          <p id="gapSummaryText" class="text-[11px] text-gray-500 font-medium mt-0.5">
-            Memuat rincian DPT...
-          </p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <input
-            type="text"
-            id="dptTrackerSearch"
-            oninput="renderDptTrackerTable()"
-            placeholder="🔍 Cari nama / sekolah..."
-            class="px-3 py-1.5 rounded-xl border border-gray-300 text-xs font-semibold"
-          />
-          <select
-            id="dptTrackerFilter"
-            onchange="renderDptTrackerTable()"
-            class="px-3 py-1.5 rounded-xl border border-gray-300 text-xs font-bold bg-white"
-          >
-            <option value="all">Semua DPT</option>
-            <option value="not_present">Belum Hadir (Tahap 2)</option>
-            <option value="no_token">Hadir tapi Belum Ambil Token</option>
-            <option value="done">Sudah Hadir & Ambil Token</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="overflow-x-auto max-h-72 overflow-y-auto border border-gray-200 rounded-xl">
-        <table class="w-full text-left border-collapse text-xs">
-          <thead class="bg-gray-50 sticky top-0 border-b border-gray-200 text-gray-600 uppercase text-[10px] font-extrabold">
-            <tr>
-              <th class="py-2.5 px-3">No</th>
-              <th class="py-2.5 px-3">Nama Peserta</th>
-              <th class="py-2.5 px-3">Asal Sekolah</th>
-              <th class="py-2.5 px-3">Kehadiran</th>
-              <th class="py-2.5 px-3">Struk Token</th>
-            </tr>
-          </thead>
-          <tbody id="dptTrackerTableBody" class="divide-y divide-gray-100">
-            <tr>
-              <td colspan="5" class="py-4 text-center text-gray-400">Memuat data DPT...</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script>
-  let trackerDptRows = [];
-
-  function escapeTrackerHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function getAdminAuthToken() {
-    const keys = ["admin_password", "adminPassword", "admin_token", "adminToken", "token", "password"];
-    for (const k of keys) {
-      const val = localStorage.getItem(k) || sessionStorage.getItem(k);
-      if (val && val.trim()) return val.trim();
-    }
-    const pwdInput = document.querySelector('input[type="password"]');
-    return pwdInput ? pwdInput.value.trim() : "";
-  }
-
-  function syncPresensiPanelVisibility() {
-    const panel = document.getElementById("presensiStagePanel");
-    const pwdInput = document.querySelector('input[type="password"]');
-    if (!panel) return;
-
-    const isLoginVisible = pwdInput && pwdInput.offsetParent !== null;
-    if (isLoginVisible) {
-      panel.classList.add("hidden");
-    } else if (panel.classList.contains("hidden")) {
-      panel.classList.remove("hidden");
-      cekTahapPresensi();
-    }
-  }
-
-  function renderDptTrackerTable() {
-    const tbody = document.getElementById("dptTrackerTableBody");
-    if (!tbody) return;
-
-    const keyword = (document.getElementById("dptTrackerSearch")?.value || "").trim().toLowerCase();
-    const filter = document.getElementById("dptTrackerFilter")?.value || "all";
-
-    const filtered = trackerDptRows.filter((r) => {
-      const matchText = !keyword ||
-        String(r.full_name || "").toLowerCase().includes(keyword) ||
-        String(r.school || "").toLowerCase().includes(keyword);
-
-      const isPresent = Number(r.is_present) === 1;
-      const hasToken = Number(r.has_token) === 1;
-
-      if (filter === "not_present") return matchText && !isPresent;
-      if (filter === "no_token") return matchText && isPresent && !hasToken;
-      if (filter === "done") return matchText && isPresent && hasToken;
-      return matchText;
-    });
-
-    if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-gray-400">Tidak ada peserta pada kategori ini.</td></tr>`;
-      return;
-    }
-
-    tbody.innerHTML = filtered.map((r, idx) => {
-      const isPresent = Number(r.is_present) === 1;
-      const hasToken = Number(r.has_token) === 1;
-
-      const presentBtn = isPresent
-        ? `<button type="button" onclick="toggleTrackerFlag('toggle_present_mark', ${r.id}, false)" class="bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-2.5 py-1 rounded-lg">✓ Hadir</button>`
-        : `<button type="button" onclick="toggleTrackerFlag('toggle_present_mark', ${r.id}, true)" class="bg-gray-100 hover:bg-emerald-50 text-gray-600 border border-gray-200 font-bold px-2.5 py-1 rounded-lg">Belum Hadir</button>`;
-
-      const tokenBtn = hasToken
-        ? `<button type="button" onclick="toggleTrackerFlag('toggle_token_mark', ${r.id}, false)" class="bg-blue-100 text-blue-800 border border-blue-200 font-bold px-2.5 py-1 rounded-lg">🎟️ Sudah Ambil</button>`
-        : `<button type="button" onclick="toggleTrackerFlag('toggle_token_mark', ${r.id}, true)" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold px-2.5 py-1 rounded-lg">Belum Ambil</button>`;
-
-      return `
-        <tr class="hover:bg-gray-50">
-          <td class="py-2 px-3 font-bold text-gray-500">${idx + 1}</td>
-          <td class="py-2 px-3 font-extrabold text-gray-900">${escapeTrackerHtml(r.full_name)}</td>
-          <td class="py-2 px-3 text-gray-600">${escapeTrackerHtml(r.school)}</td>
-          <td class="py-2 px-3">${presentBtn}</td>
-          <td class="py-2 px-3">${tokenBtn}</td>
-        </tr>
-      `;
-    }).join("");
-  }
-
-  async function cekTahapPresensi() {
-    const info = document.getElementById("stageStatusInfo");
-    const summary = document.getElementById("gapSummaryText");
-    const token = getAdminAuthToken();
-    try {
-      const res = await fetch("/api/presensi", {
-        headers: token ? { "Authorization": `Bearer ${token}` } : {}
-      });
-      const json = await res.json();
-      if (json.success) {
-        trackerDptRows = json.attendees || [];
-        const totalDpt = trackerDptRows.length;
-        const totalPresent = trackerDptRows.filter((r) => Number(r.is_present) === 1).length;
-        const totalToken = trackerDptRows.filter((r) => Number(r.has_token) === 1).length;
-
-        if (info) {
-          const label = json.stage === "kehadiran"
-            ? "Tahap 2: Centang Kehadiran DPT"
-            : "Tahap 1: Pendataan DPT";
-          info.textContent = `Aktif: ${label} • Terdaftar DPT: ${totalDpt} | Hadir: ${totalPresent}`;
-        }
-        if (summary) {
-          summary.textContent = `DPT: ${totalDpt} • Hadir: ${totalPresent} (Belum hadir: ${totalDpt - totalPresent}) • Sudah ambil token: ${totalToken}`;
-        }
-        renderDptTrackerTable();
-      }
-    } catch (e) {
-      if (info) info.textContent = "Gagal memuat status tahap presensi.";
-    }
-  }
-
-  async function toggleTrackerFlag(action, id, nextVal) {
-    const token = getAdminAuthToken();
-    const bodyPayload = action === "toggle_present_mark"
-      ? { action, id, is_present: nextVal }
-      : { action, id, has_token: nextVal };
-
-    try {
-      await fetch("/api/presensi", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { "Authorization": `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(bodyPayload)
-      });
-      cekTahapPresensi();
-    } catch (e) {
-      alert("Gagal memperbarui status peserta.");
-    }
-  }
-
-  async function ubahTahapPresensi(stage) {
-    const token = getAdminAuthToken();
-    try {
-      const res = await fetch("/api/presensi", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { "Authorization": `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({ action: "set_stage", stage })
-      });
-      const json = await res.json();
-      alert(json.message || "Tahap presensi diperbarui.");
-      cekTahapPresensi();
-    } catch (e) {
-      alert("Gagal mengubah tahap presensi.");
-    }
-  }
-
-  async function resetSimulasiSaja() {
-    if (!confirm("Hapus suara simulasi & token DEMO, tetapi tetap pertahankan daftar DPT?")) return;
-    const token = getAdminAuthToken();
-    try {
-      const res = await fetch("/api/presensi", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { "Authorization": `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({ action: "reset_demo" })
-      });
-      const json = await res.json();
-      alert(json.message || "Suara simulasi berhasil direset.");
-      cekTahapPresensi();
-    } catch (e) {
-      alert("Gagal mereset data simulasi.");
-    }
-  }
-
-  setInterval(syncPresensiPanelVisibility, 500);
-  syncPresensiPanelVisibility();
-  setInterval(() => {
-  const panel = document.getElementById("presensiStagePanel");
-  if (panel && !panel.classList.contains("hidden")) cekTahapPresensi();
-}, 5000);  
-    async function resetSuaraPertahankanToken() {
-    if (!confirm("Reset semua suara masuk dan aktifkan kembali token yang sudah dipegang peserta untuk putaran ulang? (Data DPT & kehadiran tetap aman)")) return;
-    const token = getAdminAuthToken();
-    try {
-      const res = await fetch("/api/presensi", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { "Authorization": `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({ action: "reset_votes_keep_tokens" })
-      });
-      const json = await res.json();
-      alert(json.message || "Suara berhasil direset, token lama aktif kembali.");
-      cekTahapPresensi();
-    } catch (e) {
-      alert("Gagal mereset suara.");
-    }
-  }
-   const API_RESULTS_URL = '/api/results'; // Sesuaikan dengan endpoint publik hasil suara
-const API_ADMIN_URL = '/api/admin';     // Sesuaikan dengan endpoint data admin
-
-function bukaModalLaporanPDF() {
-  document.getElementById('modalLaporanPDF').style.display = 'flex';
-}
-
-function tutupModalLaporanPDF() {
-  document.getElementById('modalLaporanPDF').style.display = 'none';
-}
-
-function ambilJumlahSuara(c, dataResults) {
-  // 1. Cek variasi nama kolom suara langsung pada objek kandidat
-  const kandidatField = [
-    c.votes,
-    c.vote_count,
-    c.total_votes,
-    c.count,
-    c.suara,
-    c.jumlah_suara,
-    c.jumlah,
-    c.total
-  ];
-  for (const val of kandidatField) {
-    if (val !== undefined && val !== null && val !== '' && !isNaN(Number(val))) {
-      return Number(val);
-    }
-  }
-
-  // 2. Cek jika API memisahkan data suara pada properti dataResults.votes
-  if (dataResults && dataResults.votes) {
-    if (Array.isArray(dataResults.votes)) {
-      const match = dataResults.votes.find(v => (v.candidate_id || v.id) === c.id);
-      if (match) {
-        return Number(match.count || match.total || match.votes || match.suara || 0);
-      }
-    } else if (typeof dataResults.votes === 'object' && dataResults.votes[c.id] !== undefined) {
-      return Number(dataResults.votes[c.id]) || 0;
-    }
-  }
-
-  // 3. Fallback: cari properti bertipe number selain ID dan nomor urut
-  for (const [key, val] of Object.entries(c)) {
-    if (!['id', 'number', 'no_urut', 'nomor_urut', 'order'].includes(key.toLowerCase()) && typeof val === 'number') {
-      return val;
-    }
-  }
-
-  return 0;
-}
-
-async function prosesCetakPDF() {
-  try {
-    // 1. Ambil data hasil pemilihan dari API results
-    const resResults = await fetch(API_RESULTS_URL);
-    const dataResults = await resResults.json();
-
-    // 2. Ambil data kehadiran dari API admin (menggunakan password/token tersimpan jika ada)
-    const adminPass = localStorage.getItem('admin_password') || sessionStorage.getItem('admin_password') || '';
-    const resAdmin = await fetch(API_ADMIN_URL, {
-      headers: adminPass ? { 'Authorization': `Bearer ${adminPass}`, 'x-admin-password': adminPass } : {}
-    });
-    const dataAdmin = resAdmin.ok ? await resAdmin.json() : {};
-
-    // Normalisasi struktur field & urutkan dari perolehan suara terbanyak
-    const rawCandidates = dataResults.candidates || dataResults.results || [];
-    const candidates = rawCandidates
-      .map(c => ({ ...c, _suaraFinal: ambilJumlahSuara(c, dataResults) }))
-      .sort((a, b) => b._suaraFinal - a._suaraFinal);
-
-    const totalDPT = dataResults.total_dpt || dataAdmin.total_dpt || 78;
-    const totalHadir = dataResults.total_present || dataAdmin.total_hadir || (dataAdmin.attendance ? dataAdmin.attendance.length : 78);
-    const totalTokenDiberikan = dataAdmin.tokens_distributed || totalHadir;
-    const totalSuaraSah = candidates.reduce((acc, c) => acc + c._suaraFinal, 0);
-    const sisaTokenTidakDipakai = Math.max(0, totalTokenDiberikan - totalSuaraSah);
-    const persenPartisipasi = totalHadir > 0 ? ((totalSuaraSah / totalHadir) * 100).toFixed(1) : '0.0';
-
-    // Ambil nilai input form Berita Acara
-    const nomorBA = document.getElementById('baNomor').value || '-';
-    const tempatTanggal = document.getElementById('baTempatTanggal').value || '-';
-    const ketuaPanitia = document.getElementById('baKetuaPanitia').value || '________________________';
-    const pembinaPMI = document.getElementById('baPembinaPMI').value || '________________________';
-    const saksi1 = document.getElementById('baSaksi1').value || '________________';
-    const saksi2 = document.getElementById('baSaksi2').value || '________________';
-    const saksi3 = document.getElementById('baSaksi3').value || '________________';
-    const sertakanHadir = document.getElementById('baSertakanHadir').checked;
-
-    // Baris tabel kandidat
-    const rowsKandidat = candidates.map((c, idx) => {
-      const suara = c._suaraFinal;
-      const persen = totalSuaraSah > 0 ? ((suara / totalSuaraSah) * 100).toFixed(1) : '0.0';
-      const noUrut = c.number || c.no_urut || (idx + 1);
-      const keterangan = idx === 0 && suara > 0 ? '<strong>PERAIH SUARA TERBANYAK</strong>' : `Peringkat #${idx + 1}`;
-      return `
-        <tr>
-          <td style="text-align:center;">${noUrut}</td>
-          <td><strong>${c.name || c.nama}</strong><br><span style="font-size:9pt;">${c.party || c.asal_sekolah || c.school || ''}</span></td>
-          <td style="text-align:center;">${suara} suara</td>
-          <td style="text-align:center;">${persen}%</td>
-          <td>${keterangan}</td>
-        </tr>
-      `;
-    }).join('');
-
-    // Lampiran daftar hadir (opsional)
-    const daftarHadir = dataAdmin.attendance || dataAdmin.voters || [];
-    let htmlLampiran = '';
-    if (sertakanHadir && daftarHadir.length > 0) {
-      const rowsHadir = daftarHadir.map((p, i) => `
-        <tr>
-          <td style="text-align:center;">${i + 1}</td>
-          <td>${p.name || p.nama || '-'}</td>
-          <td>${p.school || p.sekolah || '-'}</td>
-          <td style="text-align:center;">${p.has_token || p.token_given ? 'Sudah Dapat Token' : 'Hadir'}</td>
-        </tr>
-      `).join('');
-
-      htmlLampiran = `
-        <div class="page-break">
-          <h3 style="text-align:center; margin-bottom:2px; text-transform:uppercase; font-size:11.5pt;">Lampiran Daftar Hadir Pemilih</h3>
-          <p style="text-align:center; margin-top:0; margin-bottom:8px; font-size:9.5pt;">Youth Conference PMR 2026 — PMI Kabupaten Purbalingga</p>
-          <table class="ba-table lampiran-table">
-            <thead>
-              <tr>
-                <th style="width:36px; text-align:center;">No</th>
-                <th>Nama Peserta</th>
-                <th>Asal Sekolah / Unit PMR</th>
-                <th style="width:130px; text-align:center;">Status</th>
-              </tr>
-            </thead>
-            <tbody>${rowsHadir}</tbody>
-          </table>
-        </div>
-      `;
-    }
-
-    // Susun keseluruhan HTML Berita Acara
-    document.getElementById('areaCetakBeritaAcara').innerHTML = `
-      <div style="text-align:center; border-bottom:3px double #000; padding-bottom:8px; margin-bottom:12px;">
-        <div style="font-size:12.5pt; font-weight:bold; letter-spacing:0.5px;">PALANG MERAH INDONESIA KABUPATEN PURBALINGGA</div>
-        <div style="font-size:11.5pt; font-weight:bold;">PANITIA YOUTH CONFERENCE PMR TAHUN 2026</div>
-        <div style="font-size:9pt; margin-top:2px;">Sistem Pemungutan Suara Elektronik (E-Voting) Resmi</div>
-      </div>
-
-      <div style="text-align:center; margin-bottom:12px;">
-        <div style="font-size:11.5pt; font-weight:bold; text-decoration:underline;">BERITA ACARA PEMUNGUTAN DAN PENGHITUNGAN SUARA</div>
-        <div style="font-size:10pt;">Nomor: ${nomorBA}</div>
-      </div>
-
-      <p style="text-align:justify; margin-bottom:8px;">
-        Pada hari ini, bertempat di <strong>${tempatTanggal}</strong>, telah dilaksanakan pemungutan dan penghitungan suara secara elektronik (E-Voting) dalam rangkaian kegiatan <strong>Youth Conference PMR 2026 PMI Kabupaten Purbalingga</strong> dengan rincian data partisipasi pemilih sebagai berikut:
-      </p>
-
-      <table class="ba-table">
-        <tbody>
-          <tr><td style="width:62%;">Jumlah Daftar Pemilih Tetap (DPT)</td><td><strong>${totalDPT} Peserta</strong></td></tr>
-          <tr><td>Jumlah Pemilih Hadir & Terverifikasi</td><td><strong>${totalHadir} Peserta</strong></td></tr>
-          <tr><td>Jumlah Token Hak Suara Terdistribusi</td><td><strong>${totalTokenDiberikan} Token</strong></td></tr>
-          <tr><td>Jumlah Suara Sah Masuk ke Sistem</td><td><strong>${totalSuaraSah} Suara (${persenPartisipasi}% dari peserta hadir)</strong></td></tr>
-          <tr><td>Sisa Token Tidak Digunakan / Tidak Memilih</td><td><strong>${sisaTokenTidakDipakai} Token</strong></td></tr>
-        </tbody>
-      </table>
-
-      <p style="margin:10px 0 4px; font-weight:bold;">Rekapitulasi Perolehan Suara Kandidat:</p>
-      <table class="ba-table">
-        <thead>
-          <tr>
-            <th style="width:48px; text-align:center;">No. Urut</th>
-            <th>Nama Kandidat & Identitas</th>
-            <th style="width:85px; text-align:center;">Perolehan</th>
-            <th style="width:75px; text-align:center;">Persentase</th>
-            <th style="width:155px;">Keterangan</th>
-          </tr>
-        </thead>
-        <tbody>${rowsKandidat}</tbody>
-      </table>
-
-      <p style="text-align:justify; margin-top:8px;">
-        Demikian Berita Acara ini dibuat dengan sebenar-benarnya berdasarkan hasil rekapitulasi sistem E-Voting untuk dipergunakan sebagaimana mestinya.
-      </p>
-
-      <table style="width:100%; margin-top:16px; text-align:center; font-size:10pt; border-collapse:collapse;">
-        <tr>
-          <td style="width:50%; padding-bottom:44px;">Mengetahui,<br>Perwakilan PMI Kab. Purbalingga</td>
-          <td style="width:50%; padding-bottom:44px;">Ketua Panitia Pelaksana,<br>Youth Conference PMR 2026</td>
-        </tr>
-        <tr>
-          <td><strong>(${pembinaPMI})</strong></td>
-          <td><strong>(${ketuaPanitia})</strong></td>
-        </tr>
-      </table>
-
-      <div style="margin-top:14px; text-align:center; font-size:10pt;">
-        <div style="margin-bottom:6px; font-weight:bold;">Saksi-Saksi Kandidat:</div>
-        <table style="width:100%; text-align:center; border-collapse:collapse;">
-          <tr>
-            <td style="width:33.3%; padding-bottom:40px;">Saksi No. Urut 1</td>
-            <td style="width:33.3%; padding-bottom:40px;">Saksi No. Urut 2</td>
-            <td style="width:33.3%; padding-bottom:40px;">Saksi No. Urut 3</td>
-          </tr>
-          <tr>
-            <td><strong>(${saksi1})</strong></td>
-            <td><strong>(${saksi2})</strong></td>
-            <td><strong>(${saksi3})</strong></td>
-          </tr>
-        </table>
-      </div>
-
-      ${htmlLampiran}
-    `;
-
-    tutupModalLaporanPDF();
-    setTimeout(() => window.print(), 250);
-  } catch (err) {
-    alert('Gagal memuat data laporan: ' + err.message);
-  }
-}
-</script>   
-<!-- Modal Input Data Berita Acara -->
-<div id="modalLaporanPDF" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px;">
-  <div style="background:#fff; border-radius:12px; max-width:520px; width:100%; padding:24px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.2); max-height:90vh; overflow-y:auto;">
-    <h3 style="margin:0 0 4px; font-size:18px; color:#111827;">Cetak Laporan & Berita Acara (PDF)</h3>
-    <p style="margin:0 0 16px; font-size:13px; color:#6b7280;">Lengkapi detail pengesahan sebelum menyimpan dokumen sebagai PDF.</p>
-
-    <div style="display:grid; gap:12px; font-size:13px;">
-      <div>
-        <label style="display:block; font-weight:600; margin-bottom:4px;">Nomor Berita Acara</label>
-        <input id="baNomor" type="text" value="001/BA-EVOTING/PMR-PBG/XII/2026" style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px;">
-      </div>
-      <div>
-        <label style="display:block; font-weight:600; margin-bottom:4px;">Tempat & Tanggal Pelaksanaan</label>
-        <input id="baTempatTanggal" type="text" value="Purbalingga, 13 Desember 2026" style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px;">
-      </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-        <div>
-          <label style="display:block; font-weight:600; margin-bottom:4px;">Nama Ketua Panitia</label>
-          <input id="baKetuaPanitia" type="text" placeholder="Nama lengkap ketua" style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px;">
-        </div>
-        <div>
-          <label style="display:block; font-weight:600; margin-bottom:4px;">Perwakilan PMI Kab. Purbalingga</label>
-          <input id="baPembinaPMI" type="text" placeholder="Nama pembina / pengurus" style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px;">
-        </div>
-      </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
-        <div>
-          <label style="display:block; font-weight:600; margin-bottom:4px;">Saksi Paslon #1</label>
-          <input id="baSaksi1" type="text" placeholder="Nama saksi 1" style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px;">
-        </div>
-        <div>
-          <label style="display:block; font-weight:600; margin-bottom:4px;">Saksi Paslon #2</label>
-          <input id="baSaksi2" type="text" placeholder="Nama saksi 2" style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px;">
-        </div>
-        <div>
-          <label style="display:block; font-weight:600; margin-bottom:4px;">Saksi Paslon #3</label>
-          <input id="baSaksi3" type="text" placeholder="Nama saksi 3" style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px;">
-        </div>
-      </div>
-      <label style="display:flex; align-items:center; gap:8px; margin-top:4px; cursor:pointer;">
-        <input id="baSertakanHadir" type="checkbox" checked>
-        <span>Sertakan lampiran tabel daftar hadir peserta di halaman berikutnya</span>
-      </label>
-    </div>
-
-    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px; border-top:1px solid #e5e7eb; padding-top:14px;">
-      <button type="button" onclick="tutupModalLaporanPDF()" style="padding:8px 14px; border:1px solid #d1d5db; background:#fff; border-radius:8px; cursor:pointer;">Batal</button>
-      <button type="button" onclick="prosesCetakPDF()" style="padding:8px 16px; border:none; background:#b91c1c; color:#fff; font-weight:600; border-radius:8px; cursor:pointer;">Cetak / Simpan PDF</button>
-    </div>
-  </div>
-</div>
-
-<!-- Dokumen Khusus Print / PDF (Tersembunyi di layar normal) -->
-<div id="areaCetakBeritaAcara"></div>    
 </body>
 
 </html>
